@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <title>Cistella de Collect</title>
+  <!-- Nansa -->
+  <path fill="#321932" d="M2 8V3h1V2h1V1h2V0h4v1h2v1h1v1h1v5h-3V4h-1V3H6v1H5v4z"/>
+  <path fill="#ffcb58" d="M3 8V3h1V2h2V1h4v1h2v1h1v5h-1V4h-1V3h-1V2H6v1H5v1H4v4z"/>
+  <path fill="#ed8934" d="M12 3h1v5h-1zM11 2h1v1h-1z"/>
+  <!-- Poma -->
+  <path fill="#62e5a0" d="M8 3h2v1H9v1H7V4h1z"/>
+  <path fill="#ff4d69" d="M5 8V6h1V5h2v1h1V5h1v1h1v2z"/>
+  <path fill="#ffb5a2" d="M6 6h1v1H6z"/>
+  <!-- Vora i vímet -->
+  <path fill="#321932" d="M0 8h16v2h-1v3h-1v2h-1v1H3v-1H2v-2H1v-3H0z"/>
+  <path fill="#a44a32" d="M2 10h12v3h-1v2H3v-2H2z"/>
+  <path fill="#ed8934" d="M2 11h11v2h-1v1H3v-1H2z"/>
+  <path fill="#ffcb58" d="M1 9h14v1H1zM2 11h2v1H2zM6 11h3v1H6zM11 11h2v1h-2zM4 12h2v1H4zM9 12h2v1H9zM3 13h1v1H3zM6 13h3v1H6z"/>
+  <path fill="#fff4cf" d="M1 9h2v1H1z"/>
+</svg>
