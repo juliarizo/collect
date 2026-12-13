@@ -18,7 +18,7 @@ export function addPlayer(room, name, avatar) {
   if (slot < 0 || room.phase !== 'lobby') return null;
   const [x, z] = SPAWNS[slot];
   const player = { id: randomUUID(), token: randomUUID(), name, slot, vote: null, color: COLORS[slot], avatar: normalizeAvatar(avatar),
-    x, z, score: 0, collected: [], dx: 0, dz: 0, lastInput: 0 };
+    x, z, score: 0, collected: [], delivered: [], dx: 0, dz: 0, lastInput: 0 };
   room.players.push(player);
   room.host ??= player.id;
   return player;
@@ -56,6 +56,7 @@ export function beginVote(room, player, now = Date.now()) {
     member.vote = null;
     member.score = 0;
     member.collected = [];
+    member.delivered = [];
   }
   return true;
 }
@@ -107,6 +108,7 @@ function startRound(room, now) {
         const px = x * Math.sign(signX);
         const pz = z * Math.sign(signZ);
         if (!canWalk(room.layout, px, pz, 1.2)) continue;
+        if (room.layout.stations.some(s => Math.hypot(px - s.x, pz - s.z) < 3.5)) continue;
         const zone = Math.max(x, z) < LOOP ? inner : outer;
         zone.push({ x: px, z: pz });
       }
@@ -115,7 +117,10 @@ function startRound(room, now) {
     const offset = signX * signZ > 0 ? 0 : 1;
     for (const [i, type] of room.targets.entries()) {
       const candidates = (i + offset) % 2 === 0 ? inner : outer;
-      const index = Math.floor(Math.random() * candidates.length);
+      // Reservem dues còpies properes per poder completar el recorregut en 20 segons.
+      const close = candidates === inner ? inner.filter(p => Math.hypot(p.x, p.z) <= 16) : [];
+      const pool = close.length ? close : candidates;
+      const index = candidates.indexOf(pool[Math.floor(Math.random() * pool.length)]);
       const [position] = candidates.splice(index, 1);
       room.items.push({ type, ...position });
     }
@@ -124,6 +129,7 @@ function startRound(room, now) {
   for (const player of room.players) {
     [player.x, player.z] = SPAWNS[player.slot];
     player.collected = [];
+    player.delivered = [];
     player.dx = 0;
     player.dz = 0;
   }
@@ -155,10 +161,12 @@ export function collectCrop(room, player, now = Date.now()) {
   player.collected.push(crop.type);
 }
 
-export function deliverBasket(room, player, now = Date.now()) {
+export function deliverItem(room, player, now = Date.now()) {
   if (!roundActive(room, now)) return;
-  if (!room.targets.every(type => player.collected.includes(type))) return;
-  if (!nearestStation(player.x, player.z).inReach) return;
+  const station = nearestStation(room.layout.stations, player);
+  if (!station?.inReach) return;
+  player.delivered.push(station.type);
+  if (!room.targets.every(type => player.delivered.includes(type))) return;
 
   // Tanquem la ronda en el primer lliurament vàlid, fins i tot si arriben dos missatges seguits.
   player.score += POINTS;
@@ -186,7 +194,7 @@ export function tick(room, seconds, now) {
 
 export function snapshot(room, now = Date.now()) {
   const { code, seed, solo, host, phase, round, targets, items, winner } = room;
-  const players = room.players.map(({ id, name, color, avatar, x, z, score, collected, vote }) => ({ id, name, color, avatar, x, z, score, collected, vote }));
+  const players = room.players.map(({ id, name, color, avatar, x, z, score, collected, delivered, vote }) => ({ id, name, color, avatar, x, z, score, collected, delivered, vote }));
   const secondsLeft = phase === 'playing' || phase === 'voting' ? Math.max(0, Math.ceil((room.deadline - now) / 1000)) : 0;
   return { code, seed, solo, host, phase, round, targets, items, winner, players, secondsLeft, map: room.map, standings: room.standings };
 }

@@ -381,3 +381,8 @@ body.finished {
   font-size: clamp(.85rem, 2vw, 1.08rem);
   box-shadow: 3px 4px #160c26;
 }
+
+.targets-list li.carrying { background: #593754; color: #ffe295; box-shadow: inset 0 0 0 2px #ffc55c; }
+@media (max-width: 719px) {
+  .pickup.delivery { width: min(94vw, 390px); }
+}

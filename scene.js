@@ -168,10 +168,17 @@ export function createScene(canvas, getGame) {
       crop(faces,'pumpkin',2.79,1.72,0.05);
       crop(faces,'flower',3.13,1.3,0.08);
     } else {
-      for (const station of STATIONS) {
-        if (!screen.visible(station.x,1,station.z,3)) continue;
-        stations.push(station);
-        deliveryStation(faces,map,station,DELIVERY_RADIUS,viewer.collected.length === state.targets.length);
+      for (const station of STATIONS[map]) {
+        if (!screen.visible(station.x,1,station.z,4)) continue;
+        const { type,x,z } = station;
+        const done = viewer.delivered.includes(type);
+        const active = !done && viewer.collected.includes(type);
+        const item = MAPS[map].items[type];
+        deliveryStation(faces,map,station,DELIVERY_RADIUS,active,done,item.color);
+        const height = map === 'library' ? 2.03 : map === 'bakery' ? 1.16 : 0.83;
+        const lift = done ? (map === 'library' ? 0.77 : height) : height + 0.22 + 0.09*Math.sin(time/300+x);
+        collectible(faces,type,x,z-1,lift);
+        if (state.targets.includes(type)) stations.push({ x,z,active,done,height,name:item.name });
       }
       for (const item of state.items) {
         if (viewer.collected.includes(item.type)) continue;
@@ -203,12 +210,13 @@ export function createScene(canvas, getGame) {
       }
     } else {
       for (const station of stations) {
-        const [u,v,inverse] = project([station.x,2,station.z-1.45]);
+        const [u,v,inverse] = project([station.x,station.height,station.z-1]);
         if (inverse <= 0) continue;
-        glow(u,v,17,'#5dffb4');
+        if (station.active) glow(u,v,17,'#5dffb4');
         const distance = Math.hypot(station.x-focus.x,station.z-focus.z);
-        if (distance < 7 && distance > DELIVERY_RADIUS) {
-          label(station.x,3,station.z-1.45,MAPS[map].station,true);
+        if (distance < 10) {
+          const caption = station.done ? '✓ ' + station.name : '↓ ' + station.name;
+          label(station.x,station.height+1.93,station.z-1,caption,station.active);
         }
       }
       for (const item of available) {

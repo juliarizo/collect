@@ -2,23 +2,21 @@ export const LIMIT = 36;
 export const LOOP = 23;
 export const REACH = 1.8;
 export const DELIVERY_RADIUS = 2;
-export const STATIONS = [
-  { x: 0, z: 0 }, { x: LOOP, z: 0 }, { x: -LOOP, z: 0 },
-  { x: 0, z: LOOP }, { x: 0, z: -LOOP },
-];
-
-export function nearestStation(x, z) {
+// Les dues files de retorn tenen un passadís central i un destí fix per tipus.
+export function nearestStation(stations, player) {
   let nearest;
-  for (const station of STATIONS) {
-    const dx = station.x - x;
-    const dz = station.z - z;
+  for (const { type, x, z } of stations) {
+    if (!player.collected.includes(type) || player.delivered.includes(type)) continue;
+    const dx = x - player.x;
+    const dz = z - player.z;
     const distance = Math.hypot(dx, dz);
     if (!nearest || distance < nearest.distance) {
-      nearest = { dx, dz, distance, inReach: distance <= DELIVERY_RADIUS };
+      nearest = { type, dx, dz, distance, inReach: distance <= DELIVERY_RADIUS };
     }
   }
   return nearest;
 }
+
 export const GOAL = 50;
 export const COLORS = ['#fa5479', '#55ffc4', '#be8dff', '#ffc254'];
 export const HUMANS = { man: 'Home', woman: 'Dona', unisex: 'Unisex' };
@@ -72,9 +70,16 @@ export const SWEETS = {
 
 export const MAPS = {
   farm: { name: 'Granja', goal: 'Collita', station: 'Caixa de collita', items: CROPS },
-  library: { name: 'Biblioteca', goal: 'Llibres de colors', station: 'Bústia de retorn', items: BOOKS },
+  library: { name: 'Biblioteca', goal: 'Llibres de colors', station: 'Prestatgeria', items: BOOKS },
   bakery: { name: 'Fleca', goal: 'Postres', station: 'Taulell de comandes', items: SWEETS },
 };
+
+export const STATIONS = Object.fromEntries(Object.entries(MAPS).map(([map, info]) => {
+  const stations = Object.keys(info.items).map((type, i) => ({
+    type, x: (i % 3 - 1) * 5.5, z: i < 3 ? -2.6 : 2.6,
+  }));
+  return [map, stations];
+}));
 
 export const SPAWNS = [[-3, -3], [3, 3], [3, -3], [-3, 3]];
 
@@ -100,7 +105,7 @@ export function makeFarm(seed) {
   for (let i = 0; i < 300 && trees.length < 54; i++) {
     const x = Math.round(random() * 2 * edge - edge);
     const z = Math.round(random() * 2 * edge - edge);
-    if (Math.abs(x) < 4 || Math.abs(z) < 4) continue;
+    if (Math.abs(x) < 4 || Math.abs(z) < 4 || (Math.abs(x) < 9 && Math.abs(z) < 6)) continue;
     if (Math.abs(Math.abs(x) - LOOP) < 3 || Math.abs(Math.abs(z) - LOOP) < 3) continue;
     if (Math.abs(x - barn.x) < 3 && z < 0 && z > barn.z) continue;
     if ([barn, pond, ...fields].some(area => Math.abs(x - area.x) < 7 && Math.abs(z - area.z) < 6)) continue;
@@ -113,7 +118,8 @@ export function makeFarm(seed) {
 
 // La geometria dels mobles és compartida pel servidor i la vista 3D.
 export function makeLayout(map, seed) {
-  if (map === 'farm') return makeFarm(seed);
+  const stations = STATIONS[map];
+  if (map === 'farm') return { ...makeFarm(seed), stations };
   const random = randomFrom(seed);
   const furniture = [];
   for (const [sx, sz] of SPAWNS) {
@@ -129,12 +135,14 @@ export function makeLayout(map, seed) {
       }
     }
   }
-  return { furniture };
+  return { furniture, stations };
 }
 
 export function canWalk(farm, x, z, margin = 0.4) {
   if (Math.abs(x) > LIMIT || Math.abs(z) > LIMIT) return false;
   const inside = area => Math.abs(x - area.x) < area.w / 2 + margin && Math.abs(z - area.z) < area.d / 2 + margin;
+  if (farm.stations?.some(station => Math.abs(x - station.x) < 1.1 + margin
+    && Math.abs(z - station.z + 1) < 0.45 + margin)) return false;
   if (farm.furniture) return !farm.furniture.some(inside);
   return !inside(farm.barn) && !inside(farm.pond)
     && !farm.trees.some(tree => Math.hypot(x - tree.x, z - tree.z) < tree.size * 0.48 + margin);

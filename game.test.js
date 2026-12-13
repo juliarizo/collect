@@ -2,13 +2,22 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fromHex, toHex } from './color.js';
 import { renderer } from './render.js';
-import { addPlayer, collectCrop, deliverBasket, createRoom, removePlayer, ROUND_PAUSE, snapshot, beginVote, castVote, tick } from './game.js';
+import { addPlayer, collectCrop, deliverItem, createRoom, removePlayer, ROUND_PAUSE, snapshot, beginVote, castVote, tick } from './game.js';
 import { canWalk, LIMIT, LOOP, MAPS, STATIONS } from './farm.js';
 
 function startGame(room, host, now = Date.now()) {
   if (!beginVote(room, host, now)) return false;
   for (const player of room.players) castVote(room, player, 'farm', now);
   return room.phase === 'playing';
+}
+
+function returnItems(room, player, now = Date.now()) {
+  for (const type of room.targets) {
+    const { x, z } = room.layout.stations.find(station => station.type === type);
+    assert.ok(canWalk(room.layout, x, z));
+    Object.assign(player, { x, z });
+    deliverItem(room, player, now);
+  }
 }
 
 test('només l’amfitrió pot començar i la sala admet de dos a quatre jugadors', () => {
@@ -56,9 +65,8 @@ test('la ronda puntua una sola vegada i la partida acaba quan algú arriba a 50 
       collectCrop(room, host, now);
     }
     assert.equal(host.score, (round - 1) * 5);
-    Object.assign(host, STATIONS[0]);
-    deliverBasket(room, host, now);
-    deliverBasket(room, host, now);
+    returnItems(room, host, now);
+    deliverItem(room, host, now);
     assert.equal(host.score, round * 5);
     assert.equal(guest.score, 0);
     assert.equal(room.winner, host.name);
@@ -100,8 +108,7 @@ test('el mode de prova comença amb un jugador i permet tornar a jugar', () => {
     player.z = item.z;
     collectCrop(room, player);
   }
-  Object.assign(player, STATIONS[0]);
-  deliverBasket(room, player);
+  returnItems(room, player);
   assert.equal(player.score, 50);
   assert.equal(room.phase, 'finished');
   assert.equal(startGame(room, player), true);
@@ -163,8 +170,7 @@ test('un lliurament al límit de temps només puntua abans del segon 20', () => 
       Object.assign(player, { x, z });
       collectCrop(room, player, 1000);
     }
-    Object.assign(player, STATIONS[0]);
-    deliverBasket(room, player, elapsed);
+    returnItems(room, player, elapsed);
     assert.equal(player.score, elapsed < 20000 ? 5 : 0);
     assert.equal(room.phase, 'between');
   }
@@ -271,9 +277,7 @@ test('en solitari es pot triar qualsevol mapa i es conserva durant les rondes', 
         player.z = item.z;
         collectCrop(room, player, now);
       }
-      Object.assign(player, STATIONS[round % STATIONS.length]);
-      assert.ok(canWalk(room.layout, player.x, player.z));
-      deliverBasket(room, player, now);
+      returnItems(room, player, now);
       assert.equal(player.score, round * 5);
       tick(room, 0.05, now + ROUND_PAUSE);
     }
@@ -311,8 +315,7 @@ test('el podi ordena els resultats, conserva els empats i es reinicia a la reven
     Object.assign(winner, { x, z });
     collectCrop(room, winner, 1000);
   }
-  Object.assign(winner, STATIONS[0]);
-  deliverBasket(room, winner, 1500);
+  returnItems(room, winner, 1500);
   const { standings } = snapshot(room);
   assert.equal(standings.length, 4);
   assert.equal(standings[0].name, 'Jan');
@@ -332,8 +335,9 @@ test('guanya qui lliura primer, encara que un altre hagi acabat de recollir aban
   const first = addPlayer(room, 'Pau');
   const second = addPlayer(room, 'Ada');
   startGame(room, first, 0);
-  Object.assign(first, STATIONS[0]);
-  deliverBasket(room, first, 500);
+  first.x = STATIONS.farm[0].x;
+  first.z = STATIONS.farm[0].z;
+  deliverItem(room, first, 500);
   assert.equal(room.phase, 'playing');
   for (const player of [first, second]) {
     for (const type of room.targets) {
@@ -343,13 +347,40 @@ test('guanya qui lliura primer, encara que un altre hagi acabat de recollir aban
     }
     assert.equal(player.score, 0);
   }
-  deliverBasket(room, first, 3000);
+  deliverItem(room, first, 3000);
   assert.equal(room.phase, 'playing');
-  Object.assign(second, STATIONS[1]);
-  Object.assign(first, STATIONS[2]);
-  deliverBasket(room, second, 4000);
-  deliverBasket(room, first, 4000);
+  returnItems(room, second, 4000);
+  returnItems(room, first, 4000);
   assert.equal(room.winner, 'Ada');
   assert.equal(second.score, 5);
   assert.equal(first.score, 0);
+});
+
+test('cada moble només accepta el seu objecte una vegada i el progrés és individual', () => {
+  for (const map of Object.keys(MAPS)) {
+    const room = createRoom('TEST', 57);
+    const player = addPlayer(room, 'Ada');
+    const other = addPlayer(room, 'Pau');
+    beginVote(room, player, 0);
+    castVote(room, player, map, 0);
+    castVote(room, other, map, 0);
+    const type = room.targets[0];
+    const crop = room.items.find(item => item.type === type);
+    const right = STATIONS[map].find(s => s.type === type);
+    const wrong = STATIONS[map].find(s => s.type !== type);
+    Object.assign(player, { x: crop.x, z: crop.z });
+    collectCrop(room, player, 1000);
+    Object.assign(player, { x: wrong.x, z: wrong.z });
+    deliverItem(room, player, 2000);
+    assert.equal(player.delivered.length, 0);
+    Object.assign(player, { x: right.x, z: right.z });
+    deliverItem(room, player, 3000);
+    deliverItem(room, player, 3100);
+    assert.equal(player.delivered.join(), type);
+    assert.equal(other.delivered.length, 0);
+    assert.equal(player.score, 0);
+    tick(room, 0.05, 20000);
+    tick(room, 0.05, 20000 + ROUND_PAUSE);
+    assert.equal(player.delivered.length, 0);
+  }
 });

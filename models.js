@@ -321,32 +321,35 @@ export function crop(faces, type, x, z, lift) {
   }
 }
 
-// L’anell marca el radi de lliurament. El moble queda al fons per deixar lliure el centre.
-export function deliveryStation(faces, map, station, radius, active) {
-  const { face, box, orb } = model(faces,station.x,0,station.z);
-  const mint = active ? '#bcff79' : '#58efb4';
+// El model de l’objecte es mostra damunt del moble i queda desat a dins quan es lliura.
+export function deliveryStation(faces, map, station, radius, active, done, itemColor) {
+  const { face, box } = model(faces,station.x,0,station.z);
+  const marker = active ? '#94ff86' : done ? '#67e6cb' : '#a9a0bb';
+  const trim = itemColor || marker;
   const point = (i,r) => [Math.cos(i*Math.PI/12)*r,0.058,Math.sin(i*Math.PI/12)*r];
-  for (let i=0; i<24; i++) {
-    face(mint,[point(i,radius),point(i+1,radius),point(i+1,radius-0.18),point(i,radius-0.18)],35);
+  if (active) {
+    for (let i=0; i<24; i++) {
+      face(marker,[point(i,radius),point(i+1,radius),point(i+1,radius-0.18),point(i,radius-0.18)],35);
+    }
   }
   if (map === 'farm') {
-    box(0,0,-1.45,1.93,0.74,0.85,'#794335');
-    for (const y of [0.09,0.34,0.59]) box(0,y,-1,2,0.18,0.08,'#db935a');
-    for (const x of [-0.88,0.88]) box(x,0,-0.94,0.15,0.86,0.1,'#ffcb81');
-    for (const x of [-0.55,0,0.55]) orb(x,0.78,-1.45,0.26,0.23,0.27,x ? '#f54c45' : '#ffae34');
+    box(0,0,-1,2.1,0.67,0.85,'#794335');
+    for (const y of [0.09,0.34,0.59]) box(0,y,-0.56,2,0.18,0.08,'#db935a');
+    for (const x of [-0.88,0.88]) box(x,0,-0.53,0.15,0.86,0.1,'#ffcb81');
+    box(0,0.75,-1,2.1,0.08,0.95,marker);
   } else if (map === 'library') {
-    box(0,0,-1.45,1.77,1.35,0.78,'#326569');
-    box(0,1.33,-1.45,1.93,0.14,0.92,'#ffcb81');
-    box(0,0.9,-1.04,1.35,0.25,0.06,'#17152a');
-    box(0,0.83,-0.98,1.45,0.08,0.23,mint);
-    for (const side of [-1,1]) box(side*0.21,0.29,-1.04,0.37,0.31,0.06,'#fff3cc');
+    box(0,0,-1.41,2.2,1.98,0.12,'#462744');
+    for (const side of [-1,1]) box(side*1.03,0,-1,0.14,2,0.96,'#88513f');
+    for (const y of [0.12,0.66,1.93]) box(0,y,-1,2.2,0.1,1,trim);
+    for (let i=-4;i<=4;i++) box(i*0.21,0.22,-0.95,0.18,0.4,0.61,trim);
+    for (const s of [-1,1]) {
+      box(s*0.81,0.76,-1,0.19,1,0.82,trim);
+      box(s*0.81,1.5,-0.58,0.19,0.1,0.035,'#ffdb95');
+    }
   } else {
-    box(0,0,-1.45,2,0.96,0.8,'#de6381');
-    box(0,0.93,-1.45,2.2,0.14,1,'#ffe3bd');
-    for (const x of [-0.8,-0.4,0,0.4,0.8]) box(x,0.1,-1.04,0.18,0.78,0.05,'#ffc795');
-    orb(0,1.1,-1.45,0.42,0.28,0.35,'#ffc84e');
-    box(0,1.38,-1.45,0.13,0.1,0.12,'#ffc84e');
+    box(0,0,-1,2.1,0.96,0.86,'#de6381');
+    box(0,0.93,-1,2.2,0.14,1,'#ffe3bd');
+    for (const x of [-0.8,-0.4,0,0.4,0.8]) box(x,0.1,-0.55,0.18,0.78,0.05,'#ffc795');
+    box(0,1.08,-1,1.5,0.08,0.92,marker);
   }
-  box(0,1.65,-1.45,0.21,0.51,0.18,mint);
-  face(mint,[[-0.44,1.75,-1.3],[0,1.31,-1.3],[0.44,1.75,-1.3]],37);
 }

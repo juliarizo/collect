@@ -1,6 +1,6 @@
 import { startAccounts, accountToken } from './auth.js';
 import { colorWheel } from './color.js';
-import { CHARACTERS, HUMANS, ACCESSORIES, OUTFITS, MAPS, nearestCrop, nearestStation, normalizeAvatar } from './farm.js';
+import { CHARACTERS, HUMANS, ACCESSORIES, OUTFITS, MAPS, STATIONS, nearestCrop, nearestStation, normalizeAvatar } from './farm.js';
 import { createScene, cropIcon, drawPortrait, mapPreview } from './scene.js';
 
 const byId = id => document.getElementById(id);
@@ -111,38 +111,26 @@ function renderPodium(host) {
   byId('replay').hidden = !host || (!state.solo && state.players.length < 2);
 }
 
-function basketFull(player) {
-  return player.collected.length === state.targets.length;
-}
-
 function showInteraction(player) {
   const hint = byId('pickup');
   const touch = matchMedia('(pointer: coarse)').matches;
-  const full = basketFull(player);
-  const actionText = full ? 'Guarda' : 'Recull';
+  const station = nearestStation(STATIONS[state.map], player);
+  const item = nearestCrop(state.items, player.collected, player.x, player.z);
+  const actionText = station?.inReach ? 'Guarda' : 'Recull';
   byId('key-action').textContent = actionText;
   byId('touch-pick').textContent = actionText;
-  hint.classList.toggle('delivery', full);
-
-  if (full) {
-    const station = nearestStation(player.x, player.z);
-    const label = MAPS[state.map].station;
-    hint.hidden = false;
-    if (station.inReach) {
-      hint.textContent = touch ? 'Prem «Guarda» per lliurar la cistella' : 'Prem E per guardar la cistella';
-    } else {
-      const direction = Math.round(Math.atan2(station.dz, station.dx) / (Math.PI / 4));
-      const arrow = '→↘↓↙←↖↑↗'[(direction + 8) % 8];
-      hint.textContent = arrow + ' ' + label + ' · ' + Math.ceil(station.distance) + ' m';
-    }
-    return;
-  }
-
-  const item = nearestCrop(state.items, player.collected, player.x, player.z);
-  hint.hidden = !item;
-  if (item) {
-    const name = MAPS[state.map].items[item.type].name;
-    hint.textContent = name + (touch ? ' a l’abast' : ' · Recull amb E');
+  hint.hidden = !item && !station;
+  hint.classList.toggle('delivery', Boolean(station && (!item || station.inReach)));
+  const info = MAPS[state.map];
+  if (station?.inReach) {
+    hint.textContent = (touch ? 'Guarda' : 'E · Guarda') + ' · ' + info.items[station.type].name;
+  } else if (item) {
+    hint.textContent = info.items[item.type].name + (touch ? ' a l’abast' : ' · Recull amb E');
+  } else if (station) {
+    const direction = Math.round(Math.atan2(station.dz, station.dx) / (Math.PI / 4));
+    const arrow = '→↘↓↙←↖↑↗'[(direction + 8) % 8];
+    hint.textContent = arrow + ' ' + info.station + ' · ' + info.items[station.type].name
+      + ' · ' + Math.ceil(station.distance) + ' m';
   }
 }
 
@@ -179,7 +167,7 @@ function render() {
 
   // Les posicions canvien sovint. Només reconstruïm les llistes quan en canvia el contingut.
   const nextUi = JSON.stringify([state.code, state.host, state.map, state.phase, state.round, state.targets, state.winner,
-    state.players.map(({ id, name, score, collected, vote }) => [id, name, score, collected, vote])]);
+    state.players.map(({ id, name, score, collected, delivered, vote }) => [id, name, score, collected, delivered, vote])]);
   if (nextUi === uiKey) return;
   uiKey = nextUi;
   byId('copy').textContent = state.code;
@@ -201,21 +189,27 @@ function render() {
     return;
   }
 
-  byId('basket-title').textContent = basketFull(me) ? 'Cistella plena' : MAPS[state.map].goal;
-  byId('round').textContent = `Ronda ${state.round} · ${me.collected.length}/${state.targets.length}`;
+  byId('basket-title').textContent = MAPS[state.map].goal;
+  byId('round').textContent = `Ronda ${state.round} · ${me.delivered.length}/${state.targets.length} guardats`;
   byId('targets').replaceChildren(...state.targets.map(type => {
     const item = document.createElement('li');
     const icon = document.createElement('span');
     const name = document.createElement('span');
-    const done = me?.collected.includes(type);
+    const done = me.delivered.includes(type);
+    const carrying = me.collected.includes(type) && !done;
     icon.className = 'icon';
     icon.setAttribute('aria-hidden', 'true');
     if (done) icon.textContent = '✓';
     else icon.append(cropIcon(type));
     name.textContent = MAPS[state.map].items[type].name;
+    if (carrying) {
+      item.className = 'carrying';
+      name.textContent = '↑ ' + name.textContent;
+      item.setAttribute('aria-label', name.textContent + ' a la cistella');
+    }
     if (done) {
       item.className = 'done';
-      item.setAttribute('aria-label', `${MAPS[state.map].items[type].name} recollit`);
+      item.setAttribute('aria-label', `${MAPS[state.map].items[type].name} guardat`);
     }
     item.append(icon, name);
     return item;
@@ -369,7 +363,7 @@ function pick() {
   if (!session || state?.phase !== 'playing') return;
   const me = state.players.find(player => player.id === session.id);
   if (!me) return;
-  action(basketFull(me) ? 'deliver' : 'collect').catch(error => notice(error.message));
+  action(nearestStation(STATIONS[state.map], me)?.inReach ? 'deliver' : 'collect').catch(error => notice(error.message));
 }
 
 function updateKey(key, pressed) {

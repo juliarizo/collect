@@ -2,7 +2,7 @@ import { webConfig, playerIdentity } from './firebase.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { randomInt } from 'node:crypto';
-import { addPlayer, collectCrop, deliverBasket, createRoom, removePlayer, snapshot, beginVote, castVote, tick } from './game.js';
+import { addPlayer, collectCrop, deliverItem, createRoom, removePlayer, snapshot, beginVote, castVote, tick } from './game.js';
 
 const firebase = webConfig(process.env);
 const assets = new Map();
@@ -143,7 +143,7 @@ const server = createServer(async (request, response) => {
     }
   } else if (data.action === 'collect' || data.action === 'deliver') {
     if (data.round === room.round) {
-      if (data.action === 'deliver') deliverBasket(room, player);
+      if (data.action === 'deliver') deliverItem(room, player);
       else collectCrop(room, player);
     }
     broadcast(room);
