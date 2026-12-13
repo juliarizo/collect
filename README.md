@@ -11,7 +11,9 @@ Joc web de recol·lecció per a **2–4 jugadors**, amb tres escenaris 3D, perso
 3. Els altres jugadors han d’obrir el joc, introduir el codi i prémer **Entra**.
 4. Quan sigueu entre 2 i 4, l’amfitrió prem **Vota el mapa**. Teniu 15 segons per votar. La partida comença quan tothom ha votat o s’esgota el temps. Mou-te amb **WASD** o les **fletxes** i prem **E** a prop d’un objecte. En pantalles tàctils hi ha fletxes i un botó **Recull**.
 5. Cada ronda dura com a màxim **20 segons**. El comptador es torna rosa quan en queden 5. Si s’esgota el temps, la ronda acaba sense punts i la següent comença automàticament.
-6. La cistella demana **4 tipus** d’objectes a les rondes 1–3, **5 tipus** a les rondes 4–6 i **6 tipus** a partir de la ronda 7. La primera persona a recollir-ne un de cada guanya **5 punts**. Qui arribi primer a **50 punts** guanya la partida.
+6. La cistella demana **4 tipus** d’objectes a les rondes 1–3, **5 tipus** a les rondes 4–6 i **6 tipus** a partir de la ronda 7. Quan en tinguis un de cada, segueix la fletxa fins a qualsevol anell verd. Dins de l’anell, prem **E** o toca **Guarda**. La primera persona a lliurar la cistella completa abans que s’esgoti el temps guanya **5 punts**. Qui arribi primer a **50 punts** guanya la partida.
+
+Hi ha cinc punts de lliurament per mapa, un al centre i quatre a les cruïlles exteriors. A la granja busca les caixes de collita, a la biblioteca les bústies de retorn i a la fleca els taulells de comandes.
 
 ## Votació i mapes
 

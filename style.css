@@ -373,3 +373,11 @@ body.finished {
     to { opacity: 1; transform: translateY(0); }
   }
 }
+
+.pickup.delivery {
+  border: 2px solid #82ffc4;
+  color: #b7ffda;
+  font-weight: bold;
+  font-size: clamp(.85rem, 2vw, 1.08rem);
+  box-shadow: 3px 4px #160c26;
+}

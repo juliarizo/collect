@@ -1,6 +1,6 @@
 import { startAccounts, accountToken } from './auth.js';
 import { colorWheel } from './color.js';
-import { CHARACTERS, HUMANS, ACCESSORIES, OUTFITS, MAPS, nearestCrop, normalizeAvatar } from './farm.js';
+import { CHARACTERS, HUMANS, ACCESSORIES, OUTFITS, MAPS, nearestCrop, nearestStation, normalizeAvatar } from './farm.js';
 import { createScene, cropIcon, drawPortrait, mapPreview } from './scene.js';
 
 const byId = id => document.getElementById(id);
@@ -111,6 +111,41 @@ function renderPodium(host) {
   byId('replay').hidden = !host || (!state.solo && state.players.length < 2);
 }
 
+function basketFull(player) {
+  return player.collected.length === state.targets.length;
+}
+
+function showInteraction(player) {
+  const hint = byId('pickup');
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const full = basketFull(player);
+  const actionText = full ? 'Guarda' : 'Recull';
+  byId('key-action').textContent = actionText;
+  byId('touch-pick').textContent = actionText;
+  hint.classList.toggle('delivery', full);
+
+  if (full) {
+    const station = nearestStation(player.x, player.z);
+    const label = MAPS[state.map].station;
+    hint.hidden = false;
+    if (station.inReach) {
+      hint.textContent = touch ? 'Prem «Guarda» per lliurar la cistella' : 'Prem E per guardar la cistella';
+    } else {
+      const direction = Math.round(Math.atan2(station.dz, station.dx) / (Math.PI / 4));
+      const arrow = '→↘↓↙←↖↑↗'[(direction + 8) % 8];
+      hint.textContent = arrow + ' ' + label + ' · ' + Math.ceil(station.distance) + ' m';
+    }
+    return;
+  }
+
+  const item = nearestCrop(state.items, player.collected, player.x, player.z);
+  hint.hidden = !item;
+  if (item) {
+    const name = MAPS[state.map].items[item.type].name;
+    hint.textContent = name + (touch ? ' a l’abast' : ' · Recull amb E');
+  }
+}
+
 function render() {
   const lobby = state?.phase === 'lobby';
   const voting = state?.phase === 'voting';
@@ -140,13 +175,7 @@ function render() {
 
   const me = state.players.find(player => player.id === session.id);
   const host = state.host === session.id;
-  const target = me && state.phase === 'playing' && nearestCrop(state.items, me.collected, me.x, me.z);
-  byId('pickup').hidden = !target;
-  if (target) {
-    const label = `${MAPS[state.map].items[target.type].name} · Recull amb E`;
-    const mobileLabel = `${MAPS[state.map].items[target.type].name} a l’abast`;
-    byId('pickup').textContent = matchMedia('(pointer: coarse)').matches ? mobileLabel : label;
-  }
+  if (me && state.phase === 'playing') showInteraction(me);
 
   // Les posicions canvien sovint. Només reconstruïm les llistes quan en canvia el contingut.
   const nextUi = JSON.stringify([state.code, state.host, state.map, state.phase, state.round, state.targets, state.winner,
@@ -172,7 +201,7 @@ function render() {
     return;
   }
 
-  byId('basket-title').textContent = MAPS[state.map].goal;
+  byId('basket-title').textContent = basketFull(me) ? 'Cistella plena' : MAPS[state.map].goal;
   byId('round').textContent = `Ronda ${state.round} · ${me.collected.length}/${state.targets.length}`;
   byId('targets').replaceChildren(...state.targets.map(type => {
     const item = document.createElement('li');
@@ -337,7 +366,10 @@ function sendMovement() {
 }
 
 function pick() {
-  if (session && state?.phase === 'playing') action('collect').catch(error => notice(error.message));
+  if (!session || state?.phase !== 'playing') return;
+  const me = state.players.find(player => player.id === session.id);
+  if (!me) return;
+  action(basketFull(me) ? 'deliver' : 'collect').catch(error => notice(error.message));
 }
 
 function updateKey(key, pressed) {

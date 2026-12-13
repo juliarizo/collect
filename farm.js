@@ -1,6 +1,24 @@
 export const LIMIT = 36;
 export const LOOP = 23;
 export const REACH = 1.8;
+export const DELIVERY_RADIUS = 2;
+export const STATIONS = [
+  { x: 0, z: 0 }, { x: LOOP, z: 0 }, { x: -LOOP, z: 0 },
+  { x: 0, z: LOOP }, { x: 0, z: -LOOP },
+];
+
+export function nearestStation(x, z) {
+  let nearest;
+  for (const station of STATIONS) {
+    const dx = station.x - x;
+    const dz = station.z - z;
+    const distance = Math.hypot(dx, dz);
+    if (!nearest || distance < nearest.distance) {
+      nearest = { dx, dz, distance, inReach: distance <= DELIVERY_RADIUS };
+    }
+  }
+  return nearest;
+}
 export const GOAL = 50;
 export const COLORS = ['#fa5479', '#55ffc4', '#be8dff', '#ffc254'];
 export const HUMANS = { man: 'Home', woman: 'Dona', unisex: 'Unisex' };
@@ -53,9 +71,9 @@ export const SWEETS = {
 };
 
 export const MAPS = {
-  farm: { name: 'Granja', goal: 'Collita', items: CROPS },
-  library: { name: 'Biblioteca', goal: 'Llibres de colors', items: BOOKS },
-  bakery: { name: 'Fleca', goal: 'Postres', items: SWEETS },
+  farm: { name: 'Granja', goal: 'Collita', station: 'Caixa de collita', items: CROPS },
+  library: { name: 'Biblioteca', goal: 'Llibres de colors', station: 'Bústia de retorn', items: BOOKS },
+  bakery: { name: 'Fleca', goal: 'Postres', station: 'Taulell de comandes', items: SWEETS },
 };
 
 export const SPAWNS = [[-3, -3], [3, 3], [3, -3], [-3, 3]];

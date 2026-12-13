@@ -1,6 +1,6 @@
 import { interior, collectible } from './interiors.js';
-import { MAPS, COLORS, randomFrom, normalizeAvatar } from './farm.js';
-import { characterModel, crop } from './models.js';
+import { MAPS, STATIONS, DELIVERY_RADIUS, COLORS, randomFrom, normalizeAvatar } from './farm.js';
+import { characterModel, crop, deliveryStation } from './models.js';
 import { landscape } from './landscape.js';
 import { renderer } from './render.js';
 
@@ -161,12 +161,18 @@ export function createScene(canvas, getGame) {
     }
     const faces = [];
     const available = [];
+    const stations = [];
     if (preview) {
       characterModel(faces,1.65,1.75,viewer?.color ?? COLORS[0],time,false,-0.29,
         viewer?.avatar ?? avatar ?? normalizeAvatar());
       crop(faces,'pumpkin',2.79,1.72,0.05);
       crop(faces,'flower',3.13,1.3,0.08);
     } else {
+      for (const station of STATIONS) {
+        if (!screen.visible(station.x,1,station.z,3)) continue;
+        stations.push(station);
+        deliveryStation(faces,map,station,DELIVERY_RADIUS,viewer.collected.length === state.targets.length);
+      }
       for (const item of state.items) {
         if (viewer.collected.includes(item.type)) continue;
         if (!screen.visible(item.x,1,item.z,3)) continue;
@@ -196,6 +202,15 @@ export function createScene(canvas, getGame) {
         ctx.fillRect(u,v,1,1);
       }
     } else {
+      for (const station of stations) {
+        const [u,v,inverse] = project([station.x,2,station.z-1.45]);
+        if (inverse <= 0) continue;
+        glow(u,v,17,'#5dffb4');
+        const distance = Math.hypot(station.x-focus.x,station.z-focus.z);
+        if (distance < 7 && distance > DELIVERY_RADIUS) {
+          label(station.x,3,station.z-1.45,MAPS[map].station,true);
+        }
+      }
       for (const item of available) {
         const [u,v] = project([item.x,1.8,item.z]);
         const offset = Math.round(Math.sin(time/260+item.z)*2);

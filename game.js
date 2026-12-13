@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { COLORS, MAPS, GOAL, LIMIT, LOOP, SPAWNS, canWalk, makeLayout, nearestCrop, normalizeAvatar } from './farm.js';
+import { COLORS, MAPS, GOAL, LIMIT, LOOP, SPAWNS, canWalk, makeLayout, nearestCrop, nearestStation, normalizeAvatar } from './farm.js';
 
 export const ROUND_PAUSE = 2800;
 const VOTE_DURATION = 15_000;
@@ -153,13 +153,19 @@ export function collectCrop(room, player, now = Date.now()) {
   const crop = nearestCrop(room.items, player.collected, player.x, player.z);
   if (!crop) return;
   player.collected.push(crop.type);
-  if (player.collected.length === room.targets.length) {
-    player.score += POINTS;
-    room.winner = player.name;
-    room.phase = player.score >= GOAL ? 'finished' : 'between';
-    if (room.phase === 'finished') room.standings = finalStandings(room.players);
-    room.nextRound = now + ROUND_PAUSE;
-  }
+}
+
+export function deliverBasket(room, player, now = Date.now()) {
+  if (!roundActive(room, now)) return;
+  if (!room.targets.every(type => player.collected.includes(type))) return;
+  if (!nearestStation(player.x, player.z).inReach) return;
+
+  // Tanquem la ronda en el primer lliurament vàlid, fins i tot si arriben dos missatges seguits.
+  player.score += POINTS;
+  room.winner = player.name;
+  room.phase = player.score >= GOAL ? 'finished' : 'between';
+  if (room.phase === 'finished') room.standings = finalStandings(room.players);
+  room.nextRound = now + ROUND_PAUSE;
 }
 
 export function tick(room, seconds, now) {

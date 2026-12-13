@@ -320,3 +320,33 @@ export function crop(faces, type, x, z, lift) {
     orb(0.15,0.84,0,0.24,0.09,0.15,green);
   }
 }
+
+// L’anell marca el radi de lliurament. El moble queda al fons per deixar lliure el centre.
+export function deliveryStation(faces, map, station, radius, active) {
+  const { face, box, orb } = model(faces,station.x,0,station.z);
+  const mint = active ? '#bcff79' : '#58efb4';
+  const point = (i,r) => [Math.cos(i*Math.PI/12)*r,0.058,Math.sin(i*Math.PI/12)*r];
+  for (let i=0; i<24; i++) {
+    face(mint,[point(i,radius),point(i+1,radius),point(i+1,radius-0.18),point(i,radius-0.18)],35);
+  }
+  if (map === 'farm') {
+    box(0,0,-1.45,1.93,0.74,0.85,'#794335');
+    for (const y of [0.09,0.34,0.59]) box(0,y,-1,2,0.18,0.08,'#db935a');
+    for (const x of [-0.88,0.88]) box(x,0,-0.94,0.15,0.86,0.1,'#ffcb81');
+    for (const x of [-0.55,0,0.55]) orb(x,0.78,-1.45,0.26,0.23,0.27,x ? '#f54c45' : '#ffae34');
+  } else if (map === 'library') {
+    box(0,0,-1.45,1.77,1.35,0.78,'#326569');
+    box(0,1.33,-1.45,1.93,0.14,0.92,'#ffcb81');
+    box(0,0.9,-1.04,1.35,0.25,0.06,'#17152a');
+    box(0,0.83,-0.98,1.45,0.08,0.23,mint);
+    for (const side of [-1,1]) box(side*0.21,0.29,-1.04,0.37,0.31,0.06,'#fff3cc');
+  } else {
+    box(0,0,-1.45,2,0.96,0.8,'#de6381');
+    box(0,0.93,-1.45,2.2,0.14,1,'#ffe3bd');
+    for (const x of [-0.8,-0.4,0,0.4,0.8]) box(x,0.1,-1.04,0.18,0.78,0.05,'#ffc795');
+    orb(0,1.1,-1.45,0.42,0.28,0.35,'#ffc84e');
+    box(0,1.38,-1.45,0.13,0.1,0.12,'#ffc84e');
+  }
+  box(0,1.65,-1.45,0.21,0.51,0.18,mint);
+  face(mint,[[-0.44,1.75,-1.3],[0,1.31,-1.3],[0.44,1.75,-1.3]],37);
+}
