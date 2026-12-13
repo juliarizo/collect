@@ -1,6 +1,6 @@
 // Rasteritzador de triangles amb perspectiva, búfer de profunditat i color de 15 bits.
-export function renderer(canvas) {
-  const ctx = canvas.getContext('2d', { alpha: false });
+export function renderer(canvas, transparent = false) {
+  const ctx = canvas.getContext('2d', { alpha: transparent });
   let width, height, pixels, depth, image, camera, focal, sine, cosine;
   const palette = new Map();
 
@@ -17,6 +17,10 @@ export function renderer(canvas) {
     sine = Math.sin(view.pitch);
     cosine = Math.cos(view.pitch);
     depth.fill(0);
+    if (transparent) {
+      pixels.fill(0);
+      return;
+    }
     for (let y = 0; y < height; y++) {
       const t = Math.min(1, y / height * 2.65);
       pixels.fill(pack(29 + t * 181, 21 + t * 80, 72 + t * 84), y * width, (y + 1) * width);

@@ -284,3 +284,32 @@ test('els tres models humans conserven cabells, roba i accessoris quan comença 
     assert.equal(player.avatar.accessory, 'cap');
   }
 });
+
+test('el podi ordena els resultats, conserva els empats i es reinicia a la revenja', () => {
+  const room = createRoom('PODI', 123);
+  const players = ['Ada','Júlia','Jan','Pau'].map(name => addPlayer(room, name, {
+    animal: 'dog', accessory: 'cap', outfit: 'smile', fur: '#117788',
+  }));
+  startGame(room, players[0], 0);
+  const winner = players[2];
+  players[0].score = 15;
+  players[1].score = 15;
+  winner.score = 45;
+  for (const type of room.targets) {
+    const { x, z } = room.items.find(item => item.type === type);
+    Object.assign(winner, { x, z });
+    collectCrop(room, winner, 1000);
+  }
+  const { standings } = snapshot(room);
+  assert.equal(standings.length, 4);
+  assert.equal(standings[0].name, 'Jan');
+  assert.equal(standings[0].color, winner.color);
+  assert.equal(standings[0].avatar.accessory, 'cap');
+  assert.equal(standings.map(p => p.score).join(','), '50,15,15,0');
+  assert.equal(standings.map(p => p.rank).join(','), '1,2,2,4');
+  assert.equal('token' in standings[0], false);
+  removePlayer(room, winner);
+  assert.equal(snapshot(room).standings[0].name, 'Jan');
+  assert.equal(beginVote(room, players[0]), true);
+  assert.equal(snapshot(room).standings, null);
+});

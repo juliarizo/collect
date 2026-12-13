@@ -78,10 +78,17 @@
         </section>
       </div>
       <section id="result" class="card result" aria-live="polite" hidden>
-        <span id="result-label" class="eyebrow"></span>
+        <span class="eyebrow">FINAL DE LA RONDA</span>
         <h2 id="winner"></h2>
         <p id="result-detail"></p>
-        <button id="replay" type="button" class="primary" hidden>Torna a jugar <span aria-hidden="true">↻</span></button>
+      </section>
+      <section id="final" aria-labelledby="final-title" hidden>
+        <div class="celebration">
+          <div class="eyebrow">✦ &nbsp; FINAL DE LA PARTIDA &nbsp; ✦</div>
+          <h2 id="final-title" aria-live="polite"></h2>
+          <ol id="podium" aria-label="Classificació final"></ol>
+          <button id="replay" type="button" class="primary" hidden>Torna a jugar <span aria-hidden="true">↻</span></button>
+        </div>
       </section>
       <div id="controls" class="controls">
         <div class="keyboard"><span><kbd>WASD</kbd> o <kbd>↑↓←→</kbd> Mou-te</span><span><kbd>E</kbd> Recull</span></div>

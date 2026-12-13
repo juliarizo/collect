@@ -46,6 +46,7 @@ export function beginVote(room, player, now = Date.now()) {
   if (room.host !== player.id || room.players.length < minimumPlayers || !['lobby', 'finished'].includes(room.phase)) return false;
   room.round = 0;
   room.phase = 'voting';
+  room.standings = null;
   room.map = null;
   room.winner = null;
   room.deadline = room.solo ? 0 : now + VOTE_DURATION;
@@ -137,6 +138,16 @@ function roundActive(room, now) {
   return false;
 }
 
+// Conservem els resultats encara que algú surti abans de la revenja.
+function finalStandings(players) {
+  const sorted = [...players].sort((a, b) => b.score - a.score);
+  let rank = 1;
+  return sorted.map(({ id, name, color, avatar, score }, index) => {
+    if (index && sorted[index - 1].score !== score) rank = index + 1;
+    return { id, name, color, avatar, score, rank };
+  });
+}
+
 export function collectCrop(room, player, now = Date.now()) {
   if (!roundActive(room, now)) return;
   const crop = nearestCrop(room.items, player.collected, player.x, player.z);
@@ -146,6 +157,7 @@ export function collectCrop(room, player, now = Date.now()) {
     player.score += POINTS;
     room.winner = player.name;
     room.phase = player.score >= GOAL ? 'finished' : 'between';
+    if (room.phase === 'finished') room.standings = finalStandings(room.players);
     room.nextRound = now + ROUND_PAUSE;
   }
 }
@@ -170,5 +182,5 @@ export function snapshot(room, now = Date.now()) {
   const { code, seed, solo, host, phase, round, targets, items, winner } = room;
   const players = room.players.map(({ id, name, color, avatar, x, z, score, collected, vote }) => ({ id, name, color, avatar, x, z, score, collected, vote }));
   const secondsLeft = phase === 'playing' || phase === 'voting' ? Math.max(0, Math.ceil((room.deadline - now) / 1000)) : 0;
-  return { code, seed, solo, host, phase, round, targets, items, winner, players, secondsLeft, map: room.map };
+  return { code, seed, solo, host, phase, round, targets, items, winner, players, secondsLeft, map: room.map, standings: room.standings };
 }

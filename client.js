@@ -83,17 +83,50 @@ function renderVote(me) {
     'Pots canviar el vot fins que tothom voti o s’acabi el temps. En cas d’empat, es farà un sorteig.';
 }
 
+function renderPodium(host) {
+  const podium = byId('podium');
+  byId('final-title').textContent = 'Guanya ' + state.winner + '!';
+  podium.replaceChildren(...state.standings.map((player, index) => {
+    const place = document.createElement('li');
+    place.dataset.rank = player.rank;
+    const portrait = document.createElement('canvas');
+    portrait.setAttribute('aria-hidden', 'true');
+    const angle = index === 1 ? 0.26 : index === 0 ? 0 : -0.26;
+    drawPortrait(portrait, player.avatar, angle, player.color);
+
+    const step = document.createElement('div');
+    step.className = 'step';
+    step.textContent = ['1r', '2n', '3r', '4t'][player.rank - 1];
+    const name = document.createElement('strong');
+    name.textContent = player.name;
+    name.style.setProperty('--player-color', player.color);
+    const points = document.createElement('span');
+    points.textContent = player.score + ' pts';
+    const platform = document.createElement('div');
+    platform.className = 'platform';
+    platform.append(portrait, step);
+    place.append(platform, name, points);
+    return place;
+  }));
+  byId('replay').hidden = !host || (!state.solo && state.players.length < 2);
+}
+
 function render() {
   const lobby = state?.phase === 'lobby';
   const voting = state?.phase === 'voting';
   const game = Boolean(state && !lobby && !voting);
+  const finished = state?.phase === 'finished';
+  document.body.classList.toggle('finished', finished);
+  byId('final').hidden = !finished;
+  byId('controls').hidden = state?.phase !== 'playing';
+  byId('result').hidden = state?.phase !== 'between';
   byId('voting').hidden = !voting;
   document.body.classList.toggle('voting', voting);
   byId('welcome').hidden = Boolean(state);
   byId('lobby').hidden = !lobby;
   byId('hud').hidden = !game;
   byId('room-actions').hidden = !state;
-  byId('copy').hidden = voting || Boolean(state?.solo);
+  byId('copy').hidden = finished || voting || Boolean(state?.solo);
   byId('solo-badge').hidden = !state?.solo;
   document.body.classList.toggle('in-game', game);
   const timer = byId('timer');
@@ -121,6 +154,10 @@ function render() {
   if (nextUi === uiKey) return;
   uiKey = nextUi;
   byId('copy').textContent = state.code;
+  if (finished) {
+    renderPodium(host);
+    return;
+  }
   if (voting) {
     renderVote(me);
     return;
@@ -156,18 +193,13 @@ function render() {
   }));
   playerList(byId('scores'), [...state.players].sort((a, b) => b.score - a.score), true);
 
-  const finished = state.phase === 'finished';
-  byId('controls').hidden = state.phase !== 'playing';
-  byId('result').hidden = state.phase === 'playing';
-  byId('result-label').textContent = finished ? 'FINAL DE LA PARTIDA' : 'FINAL DE LA RONDA';
   if (state.winner) {
     byId('winner').textContent = `Guanya ${state.winner}!`;
-    byId('result-detail').textContent = finished ? 'Ha arribat als 50 punts.' : '+5 punts · La ronda següent començarà de seguida.';
+    byId('result-detail').textContent = '+5 punts · La ronda següent començarà de seguida.';
   } else {
     byId('winner').textContent = 'Temps esgotat!';
     byId('result-detail').textContent = 'Ronda sense punts. La següent començarà de seguida.';
   }
-  byId('replay').hidden = !finished || !host || (!state.solo && state.players.length < 2);
 }
 
 function reset() {

@@ -4,12 +4,12 @@ import { characterModel, crop } from './models.js';
 import { landscape } from './landscape.js';
 import { renderer } from './render.js';
 
-export function drawPortrait(canvas, avatar, angle) {
-  const screen = renderer(canvas);
+export function drawPortrait(canvas, avatar, angle, playerColor) {
+  const screen = renderer(canvas, Boolean(playerColor));
   const faces = [];
   screen.begin({ x:0, y:1.65, z:4.4, pitch:0.13, zoom:1.65 },360,320);
-  screen.clear('#34264f');
-  characterModel(faces,0,0,COLORS[0],900,false,angle,avatar);
+  if (!playerColor) screen.clear('#34264f');
+  characterModel(faces,0,0,playerColor ?? COLORS[0],900,false,angle,avatar);
   screen.draw(faces);
   screen.present();
 }
@@ -96,7 +96,7 @@ export function createScene(canvas, getGame) {
     lastFrame = time;
     const { state,id,avatar } = getGame();
     const viewer = state?.players.find(player=>player.id===id);
-    if (state?.phase === 'voting') return;
+    if (state?.phase === 'voting' || state?.phase === 'finished') return;
     const preview = !viewer || state.phase === 'lobby';
     const map = preview ? 'farm' : state.map;
     const seed = preview ? 2010 : state.seed;
