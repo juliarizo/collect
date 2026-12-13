@@ -31,10 +31,13 @@
       <h1 id="title" aria-label="Collect"><canvas width="88" height="21" id="logo" aria-hidden="true"></canvas></h1>
       <div class="eyebrow">Cursa de recol·lecció</div>
       <p>Recull cada objecte i porta’l al seu lloc.<br>La primera persona a 50 punts guanya!</p>
-      <button type="button" id="customize" class="secondary">Personalitza el personatge <span aria-hidden="true">✦</span></button>
       <form id="entry" class="card entry">
         <label for="name">El teu nom</label>
-        <input id="name" name="name" maxlength="20" autocomplete="nickname" required placeholder="P. ex. Júlia">
+        <div class="name-row">
+          <input id="name" name="name" maxlength="20" autocomplete="nickname" required placeholder="P. ex. Júlia">
+          <button type="button" id="customize" class="secondary" aria-label="Personalitza el personatge"
+            title="Personalitza el personatge" aria-haspopup="dialog" aria-controls="wardrobe"></button>
+        </div>
         <button class="primary" type="submit" name="mode" value="create">Crea una sala · 2–4 <span aria-hidden="true">▶</span></button>
         <div class="join">
           <label for="code">Codi de sala</label>
