@@ -323,6 +323,7 @@ test('el podi ordena els resultats, conserva els empats i es reinicia a la reven
   assert.equal(standings[0].avatar.accessory, 'cap');
   assert.equal(standings.map(p => p.score).join(','), '50,15,15,0');
   assert.equal(standings.map(p => p.rank).join(','), '1,2,2,4');
+  assert.equal(standings.map(p => p.coins).join(','), '20,15,15,5');
   assert.equal('token' in standings[0], false);
   removePlayer(room, winner);
   assert.equal(snapshot(room).standings[0].name, 'Jan');
@@ -383,4 +384,47 @@ test('cada moble només accepta el seu objecte una vegada i el progrés és indi
     tick(room, 0.05, 20000 + ROUND_PAUSE);
     assert.equal(player.delivered.length, 0);
   }
+});
+
+test('els premis es paguen una vegada al final i cada revenja té un identificador nou', () => {
+  const room = createRoom('COINS', 34);
+  const players = ['Pau', 'Mar', 'Nil', 'Ada'].map(name => addPlayer(room, name));
+  const payouts = [];
+  const save = (id, prizes) => payouts.push({ id, prizes });
+  for (let match = 0; match < 2; match++) {
+    startGame(room, players[0], 0);
+    players.forEach((player, index) => {
+      player.account = 'account-' + index;
+      player.score = [25, 45, 10, 0][index];
+    });
+    const winner = players[1];
+    winner.collected = [...room.targets];
+    for (const type of room.targets) {
+      const { x, z } = room.layout.stations.find(s => s.type === type);
+      Object.assign(winner, { x, z });
+      deliverItem(room, winner, 1000, save);
+    }
+    deliverItem(room, winner, 1001, save);
+    assert.equal(payouts.length, match + 1);
+    assert.equal(payouts[match].prizes.map(p => p.coins).join(','), '20,15,10,5');
+    assert.equal(payouts[match].prizes[0].account, 'account-1');
+    assert.equal(JSON.stringify(snapshot(room)).includes('account-'), false);
+  }
+  assert.equal(payouts[0].id === payouts[1].id, false);
+});
+
+test('si falla el pagament es pot repetir el lliurament sense perdre el premi', () => {
+  const room = createRoom('SOLO', 42, true);
+  const player = addPlayer(room, 'Pau');
+  startGame(room, player, 0);
+  player.score = 45;
+  player.collected = [...room.targets];
+  player.delivered = room.targets.slice(1);
+  const { x, z } = room.layout.stations.find(s => s.type === room.targets[0]);
+  Object.assign(player, { x, z });
+  assert.throws(() => deliverItem(room, player, 100, () => { throw new Error('disc'); }));
+  assert.equal(player.score, 45);
+  assert.equal(room.phase, 'playing');
+  deliverItem(room, player, 200, (id, prizes) => assert.equal(prizes[0].coins, 20));
+  assert.equal(room.phase, 'finished');
 });

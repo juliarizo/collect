@@ -37,7 +37,7 @@ export async function playerIdentity(config, token, guestName, request = fetch) 
     const user = users?.[0];
     if (!user?.localId || user.disabled) return invalid;
     const name = user.displayName?.trim().slice(0,20) || guestName;
-    return { name };
+    return { name, uid: user.localId };
   } catch {
     return unavailable;
   }

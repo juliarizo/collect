@@ -29,6 +29,39 @@ async function post(path, body) {
   return result;
 }
 
+function guestWallet() {
+  let key = sessionStorage.getItem('collect.guestWallet');
+  if (!key) {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    key = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    sessionStorage.setItem('collect.guestWallet', key);
+  }
+  return key;
+}
+
+async function credentials() {
+  await accountsReady;
+  const idToken = await accountToken();
+  return idToken ? { idToken } : { guestId: guestWallet() };
+}
+
+// Una resposta antiga no pot sobreescriure el saldo després de canviar de compte.
+let balanceRequest = 0;
+async function refreshBalance() {
+  const request = ++balanceRequest;
+  const wallet = byId('balance');
+  wallet.textContent = '…';
+  try {
+    const identity = await credentials();
+    const result = await post('/balance', identity);
+    if (request !== balanceRequest) return;
+    wallet.textContent = result.balance + ' monedes';
+    wallet.title = identity.guestId ? 'Saldo de convidat d’aquesta pestanya' : 'Saldo del teu compte';
+  } catch {
+    if (request === balanceRequest) wallet.textContent = 'Saldo no disponible';
+  }
+}
+
 function action(name, fields = {}) {
   return post('/action', { code: session.code, token: session.token, round: state?.round, action: name, ...fields });
 }
@@ -105,7 +138,11 @@ function renderPodium(host) {
     const platform = document.createElement('div');
     platform.className = 'platform';
     platform.append(portrait, step);
-    place.append(platform, name, points);
+    const prize = document.createElement('small');
+    prize.className = 'coins';
+    prize.textContent = '+' + player.coins;
+    prize.setAttribute('aria-label', player.coins + ' monedes guanyades');
+    place.append(platform, name, points, prize);
     return place;
   }));
   byId('replay').hidden = !host || (!state.solo && state.players.length < 2);
@@ -231,6 +268,7 @@ function reset() {
   session = null;
   state = null;
   uiKey = null;
+  refreshBalance();
   movement.clear();
   render();
 }
@@ -327,8 +365,8 @@ entry.addEventListener('submit', async event => {
   const buttons = [...entry.querySelectorAll('button')];
   buttons.forEach(item => { item.disabled = true; });
   try {
-    const idToken = await accountToken();
-    connect(await post('/room', { mode: button.value, name, code, avatar, idToken }));
+    const identity = await credentials();
+    connect(await post('/room', { mode: button.value, name, code, avatar, ...identity }));
   }
   catch (error) { notice(error.message); }
   finally { buttons.forEach(item => { item.disabled = false; }); }
@@ -422,5 +460,10 @@ function drawLogo() {
 }
 
 drawLogo();
-startAccounts(notice).catch(() => notice('No s’ha pogut carregar Firebase. Pots jugar com a convidat.'));
+const accountsReady = startAccounts(notice).catch(() => notice('No s’ha pogut carregar Firebase. Pots jugar com a convidat.'));
+accountsReady.then(() => {
+  document.addEventListener('collect-account', refreshBalance);
+  window.addEventListener('focus', () => { if (!session) refreshBalance(); });
+  refreshBalance();
+});
 createScene(byId('farm'), () => ({ state, id: session?.id, avatar }));

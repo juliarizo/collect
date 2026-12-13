@@ -52,6 +52,7 @@ function showUser(user) {
   else if (name.readOnly) name.value = '';
   name.readOnly = Boolean(user?.displayName);
   element('account').hidden = false;
+  document.dispatchEvent(new Event('collect-account'));
 }
 
 function setBusy(value) {
@@ -72,6 +73,7 @@ export async function startAccounts(notice) {
   sdk = authModule;
   auth = sdk.getAuth(app.initializeApp(config));
   auth.languageCode = 'ca';
+  await auth.authStateReady();
   sdk.onAuthStateChanged(auth, user => {
     if (!busy) showUser(user);
   });

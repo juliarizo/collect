@@ -32,7 +32,10 @@
       <div class="eyebrow">Cursa de recol·lecció</div>
       <p>Recull cada objecte i porta’l al seu lloc.<br>La primera persona a 50 punts guanya!</p>
       <form id="entry" class="card entry">
-        <label for="name">El teu nom</label>
+        <div class="wallet-row">
+          <label for="name">El teu nom</label>
+          <output id="balance" class="coins" aria-live="polite">…</output>
+        </div>
         <div class="name-row">
           <input id="name" name="name" maxlength="20" autocomplete="nickname" required placeholder="P. ex. Júlia">
           <button type="button" id="customize" class="secondary" aria-label="Personalitza el personatge"

@@ -46,6 +46,7 @@ export function beginVote(room, player, now = Date.now()) {
   if (room.host !== player.id || room.players.length < minimumPlayers || !['lobby', 'finished'].includes(room.phase)) return false;
   room.round = 0;
   room.phase = 'voting';
+  room.matchId = randomUUID();
   room.standings = null;
   room.map = null;
   room.winner = null;
@@ -150,7 +151,8 @@ function finalStandings(players) {
   let rank = 1;
   return sorted.map(({ id, name, color, avatar, score }, index) => {
     if (index && sorted[index - 1].score !== score) rank = index + 1;
-    return { id, name, color, avatar, score, rank };
+    const coins = [20, 15, 10, 5][rank - 1];
+    return { id, name, color, avatar, score, rank, coins };
   });
 }
 
@@ -161,18 +163,31 @@ export function collectCrop(room, player, now = Date.now()) {
   player.collected.push(crop.type);
 }
 
-export function deliverItem(room, player, now = Date.now()) {
+export function deliverItem(room, player, now = Date.now(), award) {
   if (!roundActive(room, now)) return;
   const station = nearestStation(room.layout.stations, player);
   if (!station?.inReach) return;
+  const complete = room.targets.every(type => type === station.type || player.delivered.includes(type));
+  if (complete && player.score + POINTS >= GOAL) {
+    const standings = finalStandings(room.players.map(member =>
+      member === player ? { ...member, score: member.score + POINTS } : member));
+    // Si falla la transacció, l’últim lliurament es pot tornar a intentar.
+    if (award) {
+      const payouts = standings.map(({ id, coins }) => ({
+        account: room.players.find(member => member.id === id).account,
+        coins,
+      }));
+      award(room.matchId, payouts);
+    }
+    room.standings = standings;
+  }
   player.delivered.push(station.type);
-  if (!room.targets.every(type => player.delivered.includes(type))) return;
+  if (!complete) return;
 
   // Tanquem la ronda en el primer lliurament vàlid, fins i tot si arriben dos missatges seguits.
   player.score += POINTS;
   room.winner = player.name;
   room.phase = player.score >= GOAL ? 'finished' : 'between';
-  if (room.phase === 'finished') room.standings = finalStandings(room.players);
   room.nextRound = now + ROUND_PAUSE;
 }
 

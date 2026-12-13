@@ -33,7 +33,8 @@ test('el nom del perfil preval i el servidor no retorna el correu ni el testimon
   });
   const identity = await playerIdentity(config, 'token', 'Un altre nom', request);
   assert.equal(identity.name, 'Júlia');
-  assert.equal(Object.keys(identity).length, 1);
+  assert.equal(identity.uid, '123');
+  assert.equal(Object.keys(identity).length, 2);
 });
 
 test('una sessió caducada o una fallada de connexió no permeten suplantar el perfil', async () => {

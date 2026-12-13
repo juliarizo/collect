@@ -15,6 +15,12 @@ Joc web de recol·lecció per a **2–4 jugadors**, amb tres escenaris 3D, perso
 
 Al centre de cada mapa hi ha sis llocs de retorn fixos. A la granja cada producte té la seva caixa, a la biblioteca cada llibre va a la prestatgeria del seu color i a la fleca cada postre té el seu taulell. A la vinyeta, la fletxa groga indica què portes i la marca verda indica què ja has guardat.
 
+## Monedes
+
+Al final de cada partida, el primer lloc rep **20 monedes**, el segon **15**, el tercer **10** i el quart **5**. Els empats comparteixen posició i premi. En solitari, completar la partida dona 20 monedes. El podi mostra el premi i el menú principal mostra el saldo.
+
+Inicia sessió abans d’entrar a la sala per acumular monedes al teu compte de Firebase des de qualsevol dispositiu. Els convidats tenen un moneder temporal per pestanya. Els premis del convidat es mantenen separats dels del compte.
+
 ## Votació i mapes
 
 Pots canviar el vot mentre la votació estigui oberta. Guanya el mapa més votat. En cas d’empat es tria a l’atzar entre els empatats. Si ningú vota, entren tots tres al sorteig. El mapa es manté fins al final de la partida i es torna a votar a la revenja.
@@ -49,6 +55,8 @@ Per fer servir un altre projecte, defineix conjuntament les tres primeres variab
 Quan hi ha configuració, al menú apareixen **Inicia sessió** i **Crea un compte**. Firebase desa la sessió al navegador. El servidor consulta el perfil en entrar a una sala i només mostra el nom de jugador. Per jugar com a convidat, escriu un nom directament al menú. Els personatges continuen desats al navegador.
 
 ## Servidor i proves
+
+El moneder utilitza SQLite integrat a Node.js (versió 24 recomanada). A Railway, connecta un volum persistent al servei a `/data` abans del primer ús. El servidor utilitza `RAILWAY_VOLUME_MOUNT_PATH` i, si falta, escriu a `./data`. En sistemes de fitxers efímers, els redesplegaments poden esborrar els saldos.
 
 - El servidor conserva les sales en memòria mentre el procés està engegat.
 - Executa `npm test` per verificar les regles de partida.

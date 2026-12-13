@@ -1,3 +1,4 @@
+import { openWallets } from './wallet.js';
 import { webConfig, playerIdentity } from './firebase.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -5,6 +6,13 @@ import { randomInt } from 'node:crypto';
 import { addPlayer, collectCrop, deliverItem, createRoom, removePlayer, snapshot, beginVote, castVote, tick } from './game.js';
 
 const firebase = webConfig(process.env);
+const wallets = openWallets(process.env.RAILWAY_VOLUME_MOUNT_PATH || './data');
+
+function walletAccount(identity, guestId) {
+  if (identity.uid) return 'firebase:' + firebase.projectId + ':' + identity.uid;
+  if (typeof guestId === 'string' && /^[a-f0-9]{64}$/.test(guestId)) return 'guest:' + guestId;
+  return null;
+}
 const assets = new Map();
 for (const [file, type] of Object.entries({
   'index.html': 'text/html', 'style.css': 'text/css', 'client.js': 'text/javascript',
@@ -83,7 +91,7 @@ const server = createServer(async (request, response) => {
     return broadcast(room);
   }
 
-  if (request.method !== 'POST' || !['/room', '/action'].includes(pathname)) {
+  if (request.method !== 'POST' || !['/room', '/action', '/balance'].includes(pathname)) {
     return send(response, 404, { error: 'Pàgina inexistent.' });
   }
   if (!request.headers['content-type']?.startsWith('application/json')) {
@@ -94,11 +102,20 @@ const server = createServer(async (request, response) => {
   try { data = await readJson(request); }
   catch { return send(response, 400, { error: 'Missatge incorrecte.' }); }
 
-  if (pathname === '/room') {
+  if (pathname === '/room' || pathname === '/balance') {
     const solo = data.mode === 'solo';
     const enteredName = typeof data.name === 'string' ? data.name.trim().slice(0, 20) : '';
     const identity = await playerIdentity(firebase, data.idToken, enteredName);
     if (identity.error) return send(response, identity.status, { error: identity.error });
+    const account = walletAccount(identity, data.guestId);
+    if (!account) return send(response, 400, { error: 'Actualitza la pàgina per obrir el moneder.' });
+    if (pathname === '/balance') {
+      try {
+        return send(response, 200, { balance: wallets.balance(account) });
+      } catch {
+        return send(response, 503, { error: 'No s’ha pogut consultar el saldo.' });
+      }
+    }
     const name = identity.name || (solo ? 'Granger' : '');
     if (!name) return send(response, 400, { error: 'Escriu el teu nom.' });
     let room;
@@ -115,9 +132,13 @@ const server = createServer(async (request, response) => {
     } else {
       return send(response, 400, { error: 'Tria si vols crear una sala o entrar-hi.' });
     }
+    if (room.players.some(member => member.account === account)) {
+      return send(response, 409, { error: 'Aquest compte ja és a la sala.' });
+    }
     const player = addPlayer(room, name, data.avatar);
     if (!player) return send(response, 409, { error: room.phase === 'lobby' ? 'La sala és plena.' : 'La partida ja ha començat.' });
     player.expires = Date.now() + expiry;
+    player.account = account;
     player.sequence = 0;
     if (solo) beginVote(room, player);
     broadcast(room);
@@ -143,8 +164,15 @@ const server = createServer(async (request, response) => {
     }
   } else if (data.action === 'collect' || data.action === 'deliver') {
     if (data.round === room.round) {
-      if (data.action === 'deliver') deliverItem(room, player);
-      else collectCrop(room, player);
+      if (data.action === 'deliver') {
+        try {
+          deliverItem(room, player, Date.now(), wallets.award);
+        } catch {
+          return send(response, 503, { error: 'No s’han pogut desar les monedes. Torna a prémer Guarda.' });
+        }
+      } else {
+        collectCrop(room, player);
+      }
     }
     broadcast(room);
   } else if (data.action === 'leave') {
