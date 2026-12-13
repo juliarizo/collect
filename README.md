@@ -1,6 +1,6 @@
 # Collect · Cursa a la granja
 
-Joc web de recol·lecció per a **2–4 jugadors**, amb una granja 3D al capvespre, gats de colors i una càmera que segueix el jugador. Cada sala genera la seva granja i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
+Joc web de recol·lecció per a **2–4 jugadors**, amb una granja 3D al capvespre, animals personalitzables i una càmera que segueix el jugador. Cada sala genera la seva granja i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
 
 ## Com jugar
 
@@ -14,6 +14,10 @@ Joc web de recol·lecció per a **2–4 jugadors**, amb una granja 3D al capvesp
 El mapa de 72 × 72 unitats té un camí perimetral que connecta els quatre quadrants. Busca cultius tant a la zona central com als camps exteriors.
 
 Cada jugador porta la seva cistella i pot recollir el mateix tipus d’objecte que els altres. Entre rondes, les cistelles es buiden i la granja rep un nou conjunt d’objectes.
+
+## Personalització
+
+Al menú principal, prem **Personalitza el personatge**. Tria un gat, un gos, una tortuga o un hàmster, combina’l amb un accessori i selecciona un dels dotze colors. Gira el model amb les fletxes i prem **Desa els canvis**. La selecció queda desada al navegador i es comparteix en entrar a la sala. El mocador identifica el color de cada jugador.
 
 ## Mode de prova
 

@@ -1,5 +1,5 @@
-import { CROPS, nearestCrop } from './farm.js';
-import { createScene, cropIcon } from './scene.js';
+import { ANIMALS, ACCESSORIES, FURS, CROPS, nearestCrop, normalizeAvatar } from './farm.js';
+import { createScene, cropIcon, drawPortrait } from './scene.js';
 
 const byId = id => document.getElementById(id);
 const entry = byId('entry');
@@ -151,6 +151,72 @@ function connect(details) {
   stream.onerror = () => notice('S’ha perdut la connexió. Intentant reconnectar…');
 }
 
+const avatarKey = 'collect.avatar';
+const wardrobe = byId('wardrobe');
+const appearance = byId('appearance');
+let avatar = normalizeAvatar();
+let angle = 0;
+try {
+  avatar = normalizeAvatar(JSON.parse(localStorage.getItem(avatarKey)));
+} catch {
+  // Es pot jugar també amb l’emmagatzematge del navegador desactivat.
+}
+
+for (const [group, options] of Object.entries({ animal: ANIMALS, accessory: ACCESSORIES, fur: FURS })) {
+  for (const [key, name] of Object.entries(options)) {
+    const label = document.createElement('label');
+    const radio = document.createElement('input');
+    const tile = document.createElement('span');
+    radio.type = 'radio';
+    radio.name = group;
+    radio.value = key;
+    radio.setAttribute('aria-label', name);
+    if (group === 'fur') {
+      tile.style.backgroundColor = key;
+      label.title = name;
+    } else {
+      tile.textContent = name;
+    }
+    label.append(radio, tile);
+    byId(group).append(label);
+  }
+}
+
+function selection() {
+  return normalizeAvatar(Object.fromEntries(new FormData(appearance)));
+}
+
+function previewAvatar() {
+  drawPortrait(byId('portrait'), selection(), angle);
+}
+
+byId('customize').addEventListener('click', () => {
+  for (const [group, value] of Object.entries(avatar)) {
+    appearance.elements.namedItem(group).value = value;
+  }
+  angle = -0.24;
+  previewAvatar();
+  wardrobe.showModal();
+});
+appearance.addEventListener('change', previewAvatar);
+for (const [id, direction] of [['turn-left', -1], ['turn-right', 1]]) {
+  byId(id).addEventListener('click', () => {
+    angle += direction * Math.PI / 4;
+    previewAvatar();
+  });
+}
+byId('cancel-avatar').addEventListener('click', () => wardrobe.close());
+appearance.addEventListener('submit', event => {
+  event.preventDefault();
+  avatar = selection();
+  wardrobe.close();
+  try {
+    localStorage.setItem(avatarKey, JSON.stringify(avatar));
+  } catch {
+    notice('El personatge només es conservarà en aquesta pestanya.');
+  }
+});
+
 entry.addEventListener('submit', async event => {
   event.preventDefault();
   const button = event.submitter ?? entry.querySelector('[value="create"]');
@@ -160,7 +226,7 @@ entry.addEventListener('submit', async event => {
   if (button.disabled || session) return;
   const buttons = [...entry.querySelectorAll('button')];
   buttons.forEach(item => { item.disabled = true; });
-  try { connect(await post('/room', { mode: button.value, name, code })); }
+  try { connect(await post('/room', { mode: button.value, name, code, avatar })); }
   catch (error) { notice(error.message); }
   finally { buttons.forEach(item => { item.disabled = false; }); }
 });
@@ -250,4 +316,4 @@ function drawLogo() {
 }
 
 drawLogo();
-createScene(byId('farm'), () => ({ state, id: session?.id }));
+createScene(byId('farm'), () => ({ state, id: session?.id, avatar }));

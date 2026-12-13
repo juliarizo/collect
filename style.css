@@ -137,3 +137,62 @@ body:not(.in-game) .brand { visibility: hidden; }
   #timer { position: static; transform: none; font-size: 1.1rem; padding: 7px 9px; }
   .room-actions { margin-left: auto; }
 }
+
+#customize {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 15px;
+  color: #fff1d9;
+  background: #493461;
+  border: 2px solid #ae8ad5;
+}
+#customize:hover { background: #634383; }
+#customize span, #wardrobe legend { color: var(--yellow); }
+#wardrobe { width: min(700px, 94vw); max-height: 92dvh; background: #211932; color: var(--cream); }
+#wardrobe::backdrop { background: #0d0827bb; }
+#wardrobe h2 { margin: 0 0 16px; font-size: 1.3rem; }
+.studio { display: grid; grid-template-columns: 42% 1fr; gap: 18px; }
+.portrait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #302048;
+  border: 2px solid #604b78;
+}
+#portrait { width: min(75%, 210px); image-rendering: pixelated; }
+.portrait button {
+  border: 0;
+  background: transparent;
+  color: #ff92b8;
+  padding: 12px 6px;
+}
+.choices { display: grid; gap: 15px; }
+.choices fieldset { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.choices legend { font-weight: bold; padding: 0 0 7px; }
+.choices label { position: relative; cursor: pointer; }
+.choices input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choices span {
+  display: grid;
+  place-items: center;
+  border: 2px solid #675481;
+  background: #34264f;
+  padding: 7px;
+  font-size: .85rem;
+  font-weight: bold;
+}
+.choices input:checked + span { border-color: #8effc6; color: #8effc6; background: #173841; }
+.choices input:focus-visible + span { outline: 2px solid white; outline-offset: 1px; }
+#fur span { width: 32px; height: 32px; border: 2px solid #211932; }
+#fur input:checked + span { outline: 2px solid #8effc6; }
+#fur input:checked + span::after { content: '✓'; color: #171027; text-shadow: 1px 1px #fff; }
+.wardrobe-actions { display: flex; gap: 10px; margin-top: 18px; }
+.wardrobe-actions .primary { margin: 0; justify-content: center; }
+@media (max-width: 620px) {
+  .studio { grid-template-columns: 1fr; gap: 12px; }
+  #portrait { width: min(165px, 38vw); }
+  .portrait { gap: 14px; }
+  .choices { gap: 10px; }
+  .choices span { padding: 6px; font-size: .8rem; }
+  .wardrobe-actions button { font-size: .82rem; padding: 7px; }
+}

@@ -25,6 +25,7 @@
       <h1 id="title" aria-label="Collect"><canvas width="88" height="21" id="logo" aria-hidden="true"></canvas></h1>
       <div class="eyebrow">Cursa a la granja</div>
       <p>Omple la cistella abans que la resta.<br>La primera persona a 50 punts guanya!</p>
+      <button type="button" id="customize" class="secondary">Personalitza el personatge <span aria-hidden="true">✦</span></button>
       <form id="entry" class="card entry">
         <label for="name">El teu nom</label>
         <input id="name" name="name" maxlength="20" autocomplete="nickname" required placeholder="P. ex. Júlia">
@@ -84,6 +85,27 @@
       </div>
     </section>
   </main>
+  <dialog id="wardrobe" class="card" aria-labelledby="wardrobe-title">
+    <h2 id="wardrobe-title">El teu personatge</h2>
+    <form id="appearance">
+      <div class="studio">
+        <div class="portrait">
+          <button type="button" id="turn-left" aria-label="Gira a l’esquerra">◀</button>
+          <canvas id="portrait" width="180" height="160" aria-label="Previsualització 3D"></canvas>
+          <button type="button" id="turn-right" aria-label="Gira a la dreta">▶</button>
+        </div>
+        <div class="choices">
+          <fieldset id="animal"><legend>Models</legend></fieldset>
+          <fieldset id="accessory"><legend>Accessoris</legend></fieldset>
+          <fieldset id="fur"><legend>Colors</legend></fieldset>
+        </div>
+      </div>
+      <div class="wardrobe-actions">
+        <button type="button" id="cancel-avatar" class="secondary">Cancel·la</button>
+        <button type="submit" class="primary">Desa els canvis</button>
+      </div>
+    </form>
+  </dialog>
   <p id="notice" class="notice" role="status" hidden></p>
 </body>
 </html>

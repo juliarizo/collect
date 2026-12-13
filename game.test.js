@@ -154,3 +154,29 @@ test('una recollida al límit de temps només puntua abans del segon 20', () => 
     assert.equal(room.phase, 'between');
   }
 });
+
+test('cada jugador conserva el seu personatge i el comparteix amb la sala', () => {
+  const room = createRoom('PROVA', 50);
+  const turtle = { animal: 'turtle', accessory: 'straw', fur: '#91da77' };
+  const host = addPlayer(room, 'Jan', turtle);
+  addPlayer(room, 'Alba', { animal: 'hamster', accessory: 'glasses', fur: '#ffc556' });
+  startGame(room, host, 0);
+  tick(room, 0.05, 20000);
+  tick(room, 0.05, 20000 + ROUND_PAUSE);
+  const [first, second] = snapshot(room).players;
+  assert.equal(first.avatar.animal, turtle.animal);
+  assert.equal(first.avatar.accessory, turtle.accessory);
+  assert.equal(first.avatar.fur, turtle.fur);
+  assert.equal(second.avatar.animal, 'hamster');
+  assert.equal(second.avatar.accessory, 'glasses');
+});
+
+test('les preferències absents o incorrectes recuperen el gat inicial', () => {
+  const room = createRoom('PROVA', 50);
+  const first = addPlayer(room, 'Ada');
+  const second = addPlayer(room, 'Nil', { animal: 'constructor', accessory: [], fur: 'invalid' });
+  assert.equal(first.avatar.animal, 'cat');
+  assert.equal(second.avatar.animal, 'cat');
+  assert.equal(second.avatar.accessory, 'none');
+  assert.equal(second.avatar.fur, '#ffdec0');
+});

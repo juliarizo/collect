@@ -108,7 +108,7 @@ const server = createServer(async (request, response) => {
     } else {
       return send(response, 400, { error: 'Tria si vols crear una sala o entrar-hi.' });
     }
-    const player = addPlayer(room, name);
+    const player = addPlayer(room, name, data.avatar);
     if (!player) return send(response, 409, { error: room.phase === 'lobby' ? 'La sala és plena.' : 'La partida ja ha començat.' });
     player.expires = Date.now() + expiry;
     player.sequence = 0;

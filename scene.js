@@ -1,9 +1,17 @@
-import { CROPS, COLORS, randomFrom } from './farm.js';
-import { cat, crop } from './models.js';
+import { CROPS, COLORS, randomFrom, normalizeAvatar } from './farm.js';
+import { animalModel, crop } from './models.js';
 import { landscape } from './landscape.js';
 import { renderer } from './render.js';
 
-const furs = ['#ffdec0','#96e6ce','#c6acf1','#ffc56c'];
+export function drawPortrait(canvas, avatar, angle) {
+  const screen = renderer(canvas);
+  const faces = [];
+  screen.begin({ x:0, y:1.65, z:4.4, pitch:0.13, zoom:1.65 },180,160);
+  screen.clear('#34264f');
+  animalModel(faces,0,0,COLORS[0],900,false,angle,avatar);
+  screen.draw(faces);
+  screen.present();
+}
 
 export function cropIcon(type) {
   const canvas = document.createElement('canvas');
@@ -67,7 +75,7 @@ export function createScene(canvas, getGame) {
     const elapsed = time-lastFrame;
     if (elapsed < 31) return;
     lastFrame = time;
-    const { state,id } = getGame();
+    const { state,id,avatar } = getGame();
     const viewer = state?.players.find(player=>player.id===id);
     const preview = !viewer || state.phase === 'lobby';
     const seed = preview ? 2010 : state.seed;
@@ -133,7 +141,8 @@ export function createScene(canvas, getGame) {
     const faces = [];
     const available = [];
     if (preview) {
-      cat(faces,1.65,1.75,COLORS[0],time,false,-0.29);
+      animalModel(faces,1.65,1.75,viewer?.color ?? COLORS[0],time,false,-0.29,
+        viewer?.avatar ?? avatar ?? normalizeAvatar());
       crop(faces,'pumpkin',2.79,1.72,0.05);
       crop(faces,'flower',3.13,1.3,0.08);
     } else {
@@ -144,7 +153,7 @@ export function createScene(canvas, getGame) {
         crop(faces,item.type,item.x,item.z,0.27+Math.sin(time/330+item.x)*0.14);
       }
       for (const player of actors) {
-        cat(faces,player.x,player.z,player.color,time,player.moving,player.angle,furs[COLORS.indexOf(player.color)]);
+        animalModel(faces,player.x,player.z,player.color,time,player.moving,player.angle,player.avatar ?? normalizeAvatar());
       }
     }
     screen.draw(faces);

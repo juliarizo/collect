@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { COLORS, CROPS, GOAL, LIMIT, LOOP, SPAWNS, canWalk, makeFarm, nearestCrop } from './farm.js';
+import { COLORS, CROPS, GOAL, LIMIT, LOOP, SPAWNS, canWalk, makeFarm, nearestCrop, normalizeAvatar } from './farm.js';
 
 export const ROUND_PAUSE = 2800;
 const ROUND_DURATION = 20_000;
@@ -11,12 +11,12 @@ export function createRoom(code, seed = randomBytes(4).readUInt32LE(), solo = fa
     targets: [], items: [], winner: null, deadline: 0, nextRound: 0, host: null };
 }
 
-export function addPlayer(room, name) {
+export function addPlayer(room, name, avatar) {
   if (room.solo && room.players.length) return null;
   const slot = COLORS.findIndex((color) => !room.players.some(player => player.color === color));
   if (slot < 0 || room.phase !== 'lobby') return null;
   const [x, z] = SPAWNS[slot];
-  const player = { id: randomUUID(), token: randomUUID(), name, slot, color: COLORS[slot],
+  const player = { id: randomUUID(), token: randomUUID(), name, slot, color: COLORS[slot], avatar: normalizeAvatar(avatar),
     x, z, score: 0, collected: [], dx: 0, dz: 0, lastInput: 0 };
   room.players.push(player);
   room.host ??= player.id;
@@ -131,7 +131,7 @@ export function tick(room, seconds, now) {
 
 export function snapshot(room, now = Date.now()) {
   const { code, seed, solo, host, phase, round, targets, items, winner } = room;
-  const players = room.players.map(({ id, name, color, x, z, score, collected }) => ({ id, name, color, x, z, score, collected }));
+  const players = room.players.map(({ id, name, color, avatar, x, z, score, collected }) => ({ id, name, color, avatar, x, z, score, collected }));
   const secondsLeft = phase === 'playing' ? Math.max(0, Math.ceil((room.deadline - now) / 1000)) : 0;
   return { code, seed, solo, host, phase, round, targets, items, winner, players, secondsLeft };
 }

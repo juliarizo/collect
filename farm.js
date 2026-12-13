@@ -3,6 +3,27 @@ export const LOOP = 23;
 export const REACH = 1.8;
 export const GOAL = 50;
 export const COLORS = ['#fa5479', '#55ffc4', '#be8dff', '#ffc254'];
+export const ANIMALS = { cat: 'Gat', dog: 'Gos', turtle: 'Tortuga', hamster: 'Hàmster' };
+export const ACCESSORIES = {
+  none: 'Cap', straw: 'Barret de palla', cap: 'Gorra',
+  helmet: 'Casc de construcció', glasses: 'Ulleres amb bigoti',
+};
+export const FURS = {
+  '#ffdec0': 'Crema', '#d88952': 'Canyella', '#98644d': 'Marró', '#81869d': 'Gris',
+  '#faf2ef': 'Blanc', '#91da77': 'Verd', '#7ddfcf': 'Menta', '#83bcfa': 'Blau',
+  '#c6acf1': 'Lila', '#ff98af': 'Rosa', '#ffc556': 'Mel', '#e35e5e': 'Vermell',
+};
+
+// La mateixa validació s’aplica a les preferències desades i als missatges de xarxa.
+export function normalizeAvatar(value) {
+  const valid = (choices, key) => typeof key === 'string' && Object.hasOwn(choices, key);
+  return {
+    animal: valid(ANIMALS, value?.animal) ? value.animal : 'cat',
+    accessory: valid(ACCESSORIES, value?.accessory) ? value.accessory : 'none',
+    fur: valid(FURS, value?.fur) ? value.fur : '#ffdec0',
+  };
+}
+
 export const CROPS = {
   carrot: { name: 'Pastanaga' },
   corn: { name: 'Panotxa' },

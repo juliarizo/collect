@@ -49,16 +49,59 @@ export function model(faces, x, y, z, size = 1, angle = 0) {
   return { face, box, rings, cone, orb, oval };
 }
 
-export function cat(faces, x, z, color, time, walking, angle = 0, fur = '#eee2ce') {
-  const { face, box, orb, rings, oval } = model(faces,x,0,z,1,angle);
+function headwear(parts, accessory, head, snout) {
+  const { box, rings, orb, face } = parts;
+  const base = head + 0.32;
+  if (accessory === 'straw') {
+    rings(0,base,0,0.95,0.09,0.84,'#edb351',[[0,1],[1,0.93]],12);
+    rings(0,base+0.07,0,0.55,0.38,0.49,'#ffdc84',[[0,1],[0.8,0.85],[1,0.7]],12);
+    rings(0,base+0.09,0,0.56,0.1,0.5,'#bc4353',[[0,1],[1,0.96]],12);
+  } else if (accessory === 'cap') {
+    rings(0,base-0.06,0,0.62,0.43,0.53,'#ed415e',[[0,1],[0.6,0.88],[1,0.47]],10);
+    orb(0,base-0.03,0.47,0.49,0.055,0.37,'#ae2851');
+    box(0,base+0.05,0.484,0.16,0.14,0.04,'#ffebac');
+    orb(0,base+0.39,0,0.07,0.04,0.07,'#ffb668');
+  } else if (accessory === 'helmet') {
+    rings(0,base,0,0.67,0.46,0.58,'#ffac17',[[0,1],[0.65,0.88],[1,0.53]],10);
+    rings(0,base-0.07,0.06,0.74,0.11,0.68,'#ffcd36',[[0,1],[1,0.98]],10);
+    box(0,base+0.04,0,0.14,0.47,0.92,'#ffdc51');
+    box(0,base+0.07,0.56,0.25,0.13,0.04,'#fff9b0');
+  } else if (accessory === 'glasses') {
+    const ink = '#211529';
+    box(0,head,0.57,0.18,0.05,0.045,ink);
+    for (const s of [-1,1]) {
+      const x = s*0.23;
+      box(x,head-0.14,0.56,0.37,0.29,0.055,ink);
+      box(x,head-0.10,0.595,0.3,0.21,0.025,'#533f74');
+      box(x-0.075,head+0.025,0.615,0.103,0.045,0.02,'#bfe9fc');
+      box(s*0.43,head,0.43,0.05,0.055,0.31,ink);
+      orb(s*0.112,head-0.23,snout,0.13,0.077,0.053,ink);
+      face(ink,[[s*0.11,head-0.21,snout],[s*0.18,head-0.31,snout],[s*0.37,head-0.16,snout]]);
+    }
+  }
+}
+
+export function animalModel(faces, x, z, color, time, walking, angle, avatar) {
+  const { animal, accessory, fur } = avatar;
+  const parts = model(faces,x,0,z,1,angle);
+  const { face, box, orb, rings, oval } = parts;
   const stride = walking ? Math.sin(time * 0.015) * 0.19 : 0;
   const bob = Math.abs(stride) * 0.51 + Math.sin(time / 510) * 0.016;
   const head = 1.27 + bob;
   oval(0,0.065,0,0.68,0.45,'#241d40');
   // Cua, botes, granota i mocador.
-  for (let i = 0; i < 6; i++) {
-    orb(0.31 + i * 0.09,0.46 + i * i * 0.019 + Math.sin(time / 490 + i / 4) * 0.08,
-      -0.26,0.11,0.14,0.1,i > 3 ? color : fur);
+  if (animal === 'cat' || animal === 'dog') {
+    const length = animal === 'cat' ? 6 : 4;
+    for (let i = 0; i < length; i++) {
+      const wag = Math.sin(time / (animal === 'cat' ? 490 : 130) + i / 4);
+      orb(0.31+i*0.09,0.46+i*i*0.019+wag*0.08,-0.26,0.11,0.14,0.1,i>3 ? color : fur);
+    }
+  } else if (animal === 'turtle') {
+    orb(0,0.61+bob,-0.24,0.58,0.53,0.43,'#eab85c');
+    orb(0,0.62+bob,-0.31,0.54,0.48,0.44,'#337b55');
+    orb(0,0.62+bob,-0.62,0.29,0.28,0.16,'#70a052');
+  } else {
+    orb(0,0.38+bob,-0.34,0.14,0.14,0.14,'#fff1d6');
   }
   for (const side of [-1,1]) {
     orb(side*0.16,0.17,side*stride,0.135,0.17,0.18,'#382741');
@@ -69,19 +112,48 @@ export function cat(faces, x, z, color, time, walking, angle = 0, fur = '#eee2ce
   orb(0,0.86+bob,0,0.41,0.13,0.36,color);
   face(color,[[0.04,0.87+bob,0.35],[0.3,0.87+bob,0.27],[0.25,0.59+bob,0.32]],36);
   orb(0,head,0,0.65,0.48,0.53,fur);
+  const hat = ['straw','cap','helmet'].includes(accessory);
   for (const s of [-1,1]) {
-    const tip = [s*0.54,head+0.85,-0.01];
-    const inner = [s*0.09,head+0.35,0.23], outer = [s*0.57,head+0.12,0.19];
-    face(fur,[inner,outer,tip],35);
-    face(fur,[outer,tip,[s*0.36,head+0.18,-0.34]],23);
-    face(fur,[inner,tip,[s*0.36,head+0.18,-0.34]],29);
-    face('#ed819d',[[s*0.24,head+0.37,0.217],[s*0.505,head+0.29,0.177],[s*0.49,head+0.69,0.065]]);
+    if (animal === 'dog') {
+      orb(s*0.56,head-0.025,0,0.19,0.44,0.27,'#773d37');
+    } else if (animal === 'hamster') {
+      if (!hat) {
+        orb(s*0.45,head+0.38,0,0.22,0.22,0.15,fur);
+        orb(s*0.45,head+0.39,0.092,0.14,0.14,0.08,'#ff99a7');
+      }
+      orb(s*0.32,head-0.18,0.29,0.285,0.25,0.225,'#ffeccf');
+    } else if (animal === 'turtle') {
+      orb(s*0.34,head+0.12,0.31,0.18,0.18,0.15,'#649456');
+      orb(s*0.21,head+0.015,0.455,0.15,0.19,0.085,'#fff4bc');
+    } else if (!hat) {
+      const tip = [s*0.54,head+0.85,-0.01];
+      const inner = [s*0.09,head+0.35,0.23], outer = [s*0.57,head+0.12,0.19];
+      face(fur,[inner,outer,tip],35);
+      face(fur,[outer,tip,[s*0.36,head+0.18,-0.34]],23);
+      face(fur,[inner,tip,[s*0.36,head+0.18,-0.34]],29);
+      face('#ed819d',[[s*0.24,head+0.37,0.217],[s*0.505,head+0.29,0.177],[s*0.49,head+0.69,0.065]]);
+    }
+    if (animal === 'cat') {
+      for (const tilt of [-1,1]) {
+        face('#52354a',[[s*0.32,head-0.12,0.47],[s*0.32,head-0.145,0.47],
+          [s*0.72,head-0.13+tilt*0.08,0.41]]);
+      }
+    }
+    const eye = animal === 'turtle' ? 0.55 : 0.49;
     const blink = time % 4260 < 128;
-    box(s*0.21,head-0.085,0.49,0.068,blink ? 0.025 : 0.17,0.028,'#21182e');
-    if (!blink) box(s*0.21-0.012,head+0.027,0.51,0.025,0.04,0.01,'#fffbbc');
+    box(s*0.21,head-0.085,eye,0.068,blink ? 0.025 : 0.17,0.028,'#21182e');
+    if (!blink) box(s*0.21-0.012,head+0.027,eye+0.02,0.025,0.04,0.01,'#fffbbc');
     box(s*0.35,head-0.13,0.398,0.11,0.045,0.055,'#ff8ba4');
   }
-  face('#923d60',[[-0.05,head-0.087,0.497],[0.05,head-0.087,0.497],[0,head-0.138,0.5]]);
+  if (animal === 'dog') {
+    orb(0,head-0.18,0.48,0.26,0.18,0.19,'#ffe8c8');
+    orb(0,head-0.095,0.65,0.115,0.082,0.07,'#302039');
+  } else if (animal === 'turtle') {
+    box(0,head-0.175,0.475,0.2,0.03,0.03,'#334639');
+  } else {
+    face('#923d60',[[-0.05,head-0.087,0.497],[0.05,head-0.087,0.497],[0,head-0.138,0.5]]);
+  }
+  headwear(parts,accessory,head,animal === 'dog' ? 0.69 : 0.56);
 }
 
 export function crop(faces, type, x, z, lift) {
