@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#213b32">
+  <title>Collect · Cursa a la granja</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/client.js"></script>
+</head>
+<body>
+  <canvas id="farm" aria-label="Mapa isomètric de la granja"></canvas>
+  <header class="top">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">✿</span><span>collect</span></div>
+    <div id="room-actions" class="room-actions" hidden>
+      <button id="copy" class="code" type="button" title="Copia l’enllaç de la sala"></button>
+      <button id="leave" class="quiet" type="button">Surt</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="welcome" class="intro" aria-labelledby="title">
+      <span class="eyebrow"><span></span> DE 2 A 4 JUGADORS</span>
+      <h1 id="title">Cursa a<br>la granja<span>.</span></h1>
+      <p>Omple la cistella abans que la resta.<br>La primera persona a 50 punts guanya!</p>
+      <form id="entry" class="card entry">
+        <label for="name">El teu nom</label>
+        <input id="name" name="name" maxlength="20" autocomplete="nickname" required placeholder="P. ex. Júlia">
+        <button class="primary" type="submit" name="mode" value="create">Crea una sala <span aria-hidden="true">→</span></button>
+        <div class="join">
+          <label for="code">Codi de sala</label>
+          <div class="join-row">
+            <input id="code" name="code" maxlength="5" autocapitalize="characters" spellcheck="false" placeholder="AB123">
+            <button type="submit" name="mode" value="join" class="secondary">Entra</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section id="lobby" class="intro" aria-labelledby="lobby-title" hidden>
+      <span class="eyebrow"><span></span> MULTIJUGADOR</span>
+      <h1 id="lobby-title">Sala<br>d’espera<span>.</span></h1>
+      <p>Comparteix el codi amb les persones que vulguin jugar.</p>
+      <div class="card">
+        <div class="label-row"><h2>Jugadors</h2><span id="player-count"></span></div>
+        <ul id="roster" class="roster"></ul>
+        <button id="start" type="button" class="primary">Comença la partida <span aria-hidden="true">→</span></button>
+        <p id="lobby-hint" class="hint" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="hud" aria-label="Partida" hidden>
+      <div class="hud-row">
+        <section class="card targets" aria-labelledby="basket-title">
+          <div class="label-row"><h2 id="basket-title">La teva cistella</h2><span id="round"></span></div>
+          <ul id="targets" class="targets-list"></ul>
+        </section>
+        <section class="card scoreboard" aria-labelledby="score-title">
+          <div class="label-row"><h2 id="score-title">Marcador</h2><span>Fins a 50</span></div>
+          <ul id="scores" class="roster"></ul>
+        </section>
+      </div>
+      <section id="result" class="card result" aria-live="polite" hidden>
+        <span id="result-label" class="eyebrow"></span>
+        <h2 id="winner"></h2>
+        <p id="result-detail"></p>
+        <button id="replay" type="button" class="primary" hidden>Torna a jugar <span aria-hidden="true">↻</span></button>
+      </section>
+      <div id="controls" class="controls">
+        <div class="keyboard"><span><kbd>WASD</kbd> o <kbd>↑↓←→</kbd> Mou-te</span><span><kbd>E</kbd> Recull</span></div>
+        <div class="touch" aria-label="Controls tàctils">
+          <div class="direction">
+            <button type="button" data-key="arrowup" aria-label="Amunt">↑</button>
+            <button type="button" data-key="arrowleft" aria-label="Esquerra">←</button>
+            <button type="button" data-key="arrowdown" aria-label="Avall">↓</button>
+            <button type="button" data-key="arrowright" aria-label="Dreta">→</button>
+          </div>
+          <button type="button" id="touch-pick">Recull</button>
+        </div>
+        <div id="pickup" class="pickup" hidden></div>
+      </div>
+    </section>
+  </main>
+  <p id="notice" class="notice" role="status" hidden></p>
+</body>
+</html>

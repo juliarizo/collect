@@ -1,0 +1,20 @@
+# Collect · Cursa a la granja
+
+Joc web de recol·lecció per a **2–4 jugadors**, amb una granja 3D de vista isomètrica. Cada sala genera la seva granja i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
+
+## Com jugar
+
+1. Amb Node.js 20 o posterior, executa `npm start` des de la carpeta del projecte. No cal instal·lar paquets.
+2. Obre [http://localhost:3000](http://localhost:3000), escriu el teu nom i prem **Crea una sala**.
+3. Comparteix el codi de la part superior. Els altres jugadors han d’obrir el mateix servidor i introduir el codi. Per provar-ho al mateix ordinador, obre una pestanya nova per a cada jugador.
+4. Quan sigueu entre 2 i 4, l’amfitrió pot començar. Mou-te amb **WASD** o les **fletxes** i prem **E** a prop d’un objecte. En pantalles tàctils hi ha fletxes i un botó **Recull**.
+5. La cistella indica els tres tipus d’objectes de la ronda. La primera persona a recollir-ne un de cada guanya **5 punts**. Qui arribi primer a **50 punts** guanya la partida.
+
+Cada jugador porta la seva cistella i pot recollir el mateix tipus d’objecte que els altres. Entre rondes, les cistelles es buiden i la granja rep un nou conjunt d’objectes.
+
+## Servidor i proves
+
+- A la mateixa xarxa local, obriu `http://IP-DE-L-ORDINADOR:3000` des de cada dispositiu.
+- Per jugar per Internet, cal allotjar el projecte en un servidor compatible amb Node.js i connexions SSE. El port es pot definir amb `PORT`.
+- El servidor conserva les sales en memòria mentre el procés està engegat.
+- Executa `npm test` per verificar les regles de partida.

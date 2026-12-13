@@ -1,0 +1,158 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { randomInt } from 'node:crypto';
+import { addPlayer, collectCrop, createRoom, removePlayer, snapshot, startGame, tick } from './game.js';
+
+const assets = new Map();
+for (const [file, type] of Object.entries({
+  'index.html': 'text/html', 'style.css': 'text/css', 'client.js': 'text/javascript',
+  'scene.js': 'text/javascript', 'farm.js': 'text/javascript',
+})) {
+  const content = await readFile(new URL(file, import.meta.url));
+  assets.set(file === 'index.html' ? '/' : `/${file}`, { content, type });
+}
+
+const rooms = new Map();
+const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const expiry = 12000;
+
+function send(response, status, data) {
+  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  response.end(JSON.stringify(data));
+}
+
+function broadcast(room) {
+  const message = `data: ${JSON.stringify(snapshot(room))}\n\n`;
+  for (const player of room.players) {
+    if (player.stream && !player.stream.writableNeedDrain) player.stream.write(message);
+  }
+}
+
+function disconnect(room, player) {
+  removePlayer(room, player);
+  player.stream?.end();
+  if (room.players.length) broadcast(room);
+  else rooms.delete(room.code);
+}
+
+async function readJson(request) {
+  const chunks = [];
+  let length = 0;
+  for await (const chunk of request) {
+    length += chunk.length;
+    if (length > 4096) throw new Error('Missatge massa llarg.');
+    chunks.push(chunk);
+  }
+  const data = JSON.parse(Buffer.concat(chunks).toString());
+  if (!data || typeof data !== 'object') throw new Error('Missatge incorrecte.');
+  return data;
+}
+
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url, 'http://localhost');
+  const { pathname } = url;
+  if (request.method === 'GET' && assets.has(pathname)) {
+    const asset = assets.get(pathname);
+    response.writeHead(200, { 'Content-Type': `${asset.type}; charset=utf-8`, 'Cache-Control': 'no-cache' });
+    return response.end(asset.content);
+  }
+
+  if (request.method === 'GET' && pathname === '/events') {
+    const room = rooms.get(url.searchParams.get('code'));
+    const player = room?.players.find(member => member.token === url.searchParams.get('token'));
+    if (!player) {
+      response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      return response.end('event: expired\ndata: {}\n\n');
+    }
+    player.stream?.end();
+    response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
+    player.stream = response;
+    response.on('close', () => {
+      if (player.stream !== response) return;
+      player.stream = null;
+      player.expires = Date.now() + expiry;
+      player.dx = 0;
+      player.dz = 0;
+    });
+    return broadcast(room);
+  }
+
+  if (request.method !== 'POST' || !['/room', '/action'].includes(pathname)) {
+    return send(response, 404, { error: 'Pàgina inexistent.' });
+  }
+  if (!request.headers['content-type']?.startsWith('application/json')) {
+    return send(response, 415, { error: 'Format incorrecte.' });
+  }
+
+  let data;
+  try { data = await readJson(request); }
+  catch { return send(response, 400, { error: 'Missatge incorrecte.' }); }
+
+  if (pathname === '/room') {
+    const name = typeof data.name === 'string' ? data.name.trim().slice(0, 20) : '';
+    if (!name) return send(response, 400, { error: 'Escriu el teu nom.' });
+    let room;
+    if (data.mode === 'create') {
+      if (rooms.size >= 300) return send(response, 503, { error: 'El servidor és ple. Torna-ho a provar.' });
+      let code;
+      do { code = Array.from({ length: 5 }, () => alphabet[randomInt(alphabet.length)]).join(''); }
+      while (rooms.has(code));
+      room = createRoom(code);
+      rooms.set(code, room);
+    } else if (data.mode === 'join') {
+      room = rooms.get(typeof data.code === 'string' ? data.code.trim().toUpperCase() : '');
+      if (!room) return send(response, 404, { error: 'No hem trobat aquesta sala.' });
+    } else {
+      return send(response, 400, { error: 'Tria si vols crear una sala o entrar-hi.' });
+    }
+    const player = addPlayer(room, name);
+    if (!player) return send(response, 409, { error: room.phase === 'lobby' ? 'La sala és plena.' : 'La partida ja ha començat.' });
+    player.expires = Date.now() + expiry;
+    player.sequence = 0;
+    broadcast(room);
+    return send(response, 200, { code: room.code, id: player.id, token: player.token });
+  }
+
+  const room = rooms.get(data.code);
+  const player = room?.players.find(member => member.token === data.token);
+  if (!player) return send(response, 404, { error: 'La teva plaça a la sala ha caducat.' });
+
+  if (data.action === 'start') {
+    if (!startGame(room, player)) return send(response, 409, { error: 'Calen dos jugadors i que l’amfitrió iniciï la partida.' });
+    broadcast(room);
+  } else if (data.action === 'move') {
+    if (room.phase === 'playing' && data.round === room.round && Number.isSafeInteger(data.sequence) && data.sequence > player.sequence) {
+      player.sequence = data.sequence;
+      player.dx = [-1, 0, 1].includes(data.dx) ? data.dx : 0;
+      player.dz = [-1, 0, 1].includes(data.dz) ? data.dz : 0;
+      player.lastInput = Date.now();
+    }
+  } else if (data.action === 'collect') {
+    if (data.round === room.round) collectCrop(room, player);
+    broadcast(room);
+  } else if (data.action === 'leave') {
+    disconnect(room, player);
+  } else {
+    return send(response, 400, { error: 'Acció desconeguda.' });
+  }
+  return send(response, 200, { ok: true });
+});
+
+let lastTick = Date.now();
+let frame = 0;
+setInterval(() => {
+  const now = Date.now();
+  frame++;
+  for (const room of rooms.values()) {
+    for (const player of room.players) {
+      if (!player.stream && now > player.expires) disconnect(room, player);
+    }
+    const previousPhase = room.phase;
+    tick(room, Math.min(0.1, (now - lastTick) / 1000), now);
+    if (previousPhase !== room.phase || (room.phase === 'playing' && frame % 2 === 0) || frame % 200 === 0) broadcast(room);
+  }
+  lastTick = now;
+}, 50).unref();
+
+const port = Number(process.env.PORT ?? 3000);
+server.listen(port, '0.0.0.0', () => console.log(`Collect · http://localhost:${server.address().port}`));

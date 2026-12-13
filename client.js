@@ -1,0 +1,215 @@
+import { CROPS, nearestCrop } from './farm.js';
+import { createScene } from './scene.js';
+
+const byId = id => document.getElementById(id);
+const entry = byId('entry');
+const codeInput = byId('code');
+const movement = new Set();
+const keys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright']);
+const sessionKey = 'collect.session';
+let session, state, stream, noticeTimer, uiKey;
+let sequence = Date.now() * 1000;
+
+function notice(message) {
+  const element = byId('notice');
+  clearTimeout(noticeTimer);
+  element.textContent = message;
+  element.hidden = false;
+  noticeTimer = setTimeout(() => { element.hidden = true; }, 4700);
+}
+
+async function post(path, body) {
+  const response = await fetch(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+
+function action(name, fields = {}) {
+  return post('/action', { code: session.code, token: session.token, round: state?.round, action: name, ...fields });
+}
+
+function playerList(element, players, withScores) {
+  element.replaceChildren(...players.map(player => {
+    const row = document.createElement('li');
+    const dot = document.createElement('span');
+    const name = document.createElement('span');
+    const detail = document.createElement('strong');
+    dot.className = 'dot';
+    dot.style.backgroundColor = player.color;
+    name.textContent = player.id === session.id ? `${player.name} (tu)` : player.name;
+    detail.textContent = withScores ? `${player.score} pts` : state.host === player.id ? 'Amfitrió' : '';
+    row.append(dot, name, detail);
+    return row;
+  }));
+}
+
+function render() {
+  const lobby = state?.phase === 'lobby';
+  const game = Boolean(state && !lobby);
+  byId('welcome').hidden = Boolean(state);
+  byId('lobby').hidden = !lobby;
+  byId('hud').hidden = !game;
+  byId('room-actions').hidden = !state;
+  document.body.classList.toggle('in-game', game);
+  if (!state) return;
+
+  const me = state.players.find(player => player.id === session.id);
+  const host = state.host === session.id;
+  const target = me && state.phase === 'playing' && nearestCrop(state.items, me.collected, me.x, me.z);
+  byId('pickup').hidden = !target;
+  if (target) {
+    const label = `${CROPS[target.type].icon} ${CROPS[target.type].name} · Recull amb E`;
+    const mobileLabel = `${CROPS[target.type].icon} ${CROPS[target.type].name} a l’abast`;
+    byId('pickup').textContent = matchMedia('(pointer: coarse)').matches ? mobileLabel : label;
+  }
+
+  // Les posicions canvien sovint. Només reconstruïm les llistes quan en canvia el contingut.
+  const nextUi = JSON.stringify([state.code, state.host, state.phase, state.round, state.targets, state.winner,
+    state.players.map(({ id, name, score, collected }) => [id, name, score, collected])]);
+  if (nextUi === uiKey) return;
+  uiKey = nextUi;
+  byId('copy').textContent = state.code;
+  if (lobby) {
+    byId('player-count').textContent = `${state.players.length} / 4`;
+    playerList(byId('roster'), state.players, false);
+    byId('start').hidden = !host;
+    byId('start').disabled = state.players.length < 2;
+    byId('lobby-hint').textContent = state.players.length < 2 ? 'Calen almenys dos jugadors.'
+      : host ? '' : 'L’amfitrió iniciarà la partida.';
+    return;
+  }
+
+  byId('round').textContent = `Ronda ${state.round}`;
+  byId('targets').replaceChildren(...state.targets.map(type => {
+    const item = document.createElement('li');
+    const icon = document.createElement('span');
+    const name = document.createElement('span');
+    const done = me?.collected.includes(type);
+    icon.className = 'icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = done ? '✓' : CROPS[type].icon;
+    name.textContent = CROPS[type].name;
+    if (done) {
+      item.className = 'done';
+      item.setAttribute('aria-label', `${CROPS[type].name} recollit`);
+    }
+    item.append(icon, name);
+    return item;
+  }));
+  playerList(byId('scores'), [...state.players].sort((a, b) => b.score - a.score), true);
+
+  const finished = state.phase === 'finished';
+  byId('controls').hidden = state.phase !== 'playing';
+  byId('result').hidden = state.phase === 'playing';
+  byId('result-label').textContent = finished ? 'FINAL DE LA PARTIDA' : 'FINAL DE LA RONDA';
+  byId('winner').textContent = `Guanya ${state.winner}!`;
+  byId('result-detail').textContent = finished ? 'Ha arribat als 50 punts.' : '+5 punts · La ronda següent començarà de seguida.';
+  byId('replay').hidden = !finished || !host || state.players.length < 2;
+}
+
+function reset() {
+  stream?.close();
+  sessionStorage.removeItem(sessionKey);
+  session = null;
+  state = null;
+  uiKey = null;
+  movement.clear();
+  render();
+}
+
+function connect(details) {
+  session = details;
+  sessionStorage.setItem(sessionKey, JSON.stringify(details));
+  stream?.close();
+  stream = new EventSource(`/events?${new URLSearchParams({ code: details.code, token: details.token })}`);
+  stream.onmessage = event => {
+    const next = JSON.parse(event.data);
+    const roundChanged = next.phase !== state?.phase || next.round !== state?.round;
+    state = next;
+    render();
+    if (roundChanged && movement.size) sendMovement();
+  };
+  stream.addEventListener('expired', () => { reset(); notice('La sala ha caducat. Pots crear-ne una de nova.'); });
+  stream.onerror = () => notice('S’ha perdut la connexió. Intentant reconnectar…');
+}
+
+entry.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = event.submitter ?? entry.querySelector('[value="create"]');
+  const name = byId('name').value.trim();
+  const code = codeInput.value.trim();
+  if (button.value === 'join' && code.length !== 5) { notice('Escriu el codi de cinc caràcters.'); codeInput.focus(); return; }
+  if (button.disabled || session) return;
+  const buttons = [...entry.querySelectorAll('button')];
+  buttons.forEach(item => { item.disabled = true; });
+  try { connect(await post('/room', { mode: button.value, name, code })); }
+  catch (error) { notice(error.message); }
+  finally { buttons.forEach(item => { item.disabled = false; }); }
+});
+
+for (const id of ['start', 'replay']) {
+  byId(id).addEventListener('click', () => action('start').catch(error => notice(error.message)));
+}
+byId('leave').addEventListener('click', async () => {
+  try { await action('leave'); }
+  catch (error) { notice(error.message); }
+  reset();
+});
+byId('copy').addEventListener('click', async () => {
+  const link = new URL('/', location.href);
+  link.searchParams.set('sala', session.code);
+  try { await navigator.clipboard.writeText(link.href); notice('Enllaç de la sala copiat.'); }
+  catch { notice(`Comparteix el codi de sala ${session.code}.`); }
+});
+
+function sendMovement() {
+  if (!session || state?.phase !== 'playing') return;
+  const has = (letter, arrow) => movement.has(letter) || movement.has(arrow);
+  const horizontal = Number(has('d', 'arrowright')) - Number(has('a', 'arrowleft'));
+  const vertical = Number(has('s', 'arrowdown')) - Number(has('w', 'arrowup'));
+  // La càmera gira els eixos del mapa. Els controls segueixen la pantalla.
+  const dx = Math.sign(horizontal + vertical);
+  const dz = Math.sign(vertical - horizontal);
+  action('move', { dx, dz, sequence: ++sequence }).catch(() => {});
+}
+
+function pick() {
+  if (session && state?.phase === 'playing') action('collect').catch(error => notice(error.message));
+}
+
+function updateKey(key, pressed) {
+  if (movement.has(key) === pressed) return;
+  if (pressed) movement.add(key);
+  else movement.delete(key);
+  sendMovement();
+}
+
+window.addEventListener('keydown', event => {
+  if (state?.phase !== 'playing' || event.altKey || event.ctrlKey || event.metaKey) return;
+  const key = event.key.toLowerCase();
+  if (keys.has(key)) { event.preventDefault(); updateKey(key, true); }
+  if (key === 'e' && !event.repeat) pick();
+});
+window.addEventListener('keyup', event => updateKey(event.key.toLowerCase(), false));
+window.addEventListener('blur', () => { movement.clear(); sendMovement(); });
+setInterval(() => { if (movement.size) sendMovement(); }, 380);
+
+for (const button of document.querySelectorAll('[data-key]')) {
+  button.addEventListener('pointerdown', event => {
+    button.setPointerCapture(event.pointerId);
+    updateKey(button.dataset.key, true);
+  });
+  button.addEventListener('lostpointercapture', () => updateKey(button.dataset.key, false));
+}
+byId('touch-pick').addEventListener('click', pick);
+
+const invitedCode = new URLSearchParams(location.search).get('sala')?.trim().toUpperCase().slice(0, 5);
+if (invitedCode) codeInput.value = invitedCode;
+try {
+  const saved = JSON.parse(sessionStorage.getItem(sessionKey));
+  if (saved && (!invitedCode || saved.code === invitedCode)) connect(saved);
+} catch { sessionStorage.removeItem(sessionKey); }
+createScene(byId('farm'), () => ({ state, id: session?.id }));
