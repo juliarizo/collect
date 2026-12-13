@@ -3,6 +3,15 @@ export function webConfig(env) {
   const apiKey = env.FIREBASE_API_KEY;
   const projectId = env.FIREBASE_PROJECT_ID;
   const appId = env.FIREBASE_APP_ID;
+  // La configuració web de Collect és pública. Un altre desplegament pot substituir-la en bloc.
+  if (!apiKey && !projectId && !appId) {
+    return {
+      apiKey: 'AIzaSyD2jTpNTf_ch98Cpv3EXtS5L6BAU8xssqk',
+      projectId: 'collect-18bac',
+      appId: '1:628778267318:web:e3cb244335f2662737ac17',
+      authDomain: 'collect-18bac.firebaseapp.com',
+    };
+  }
   if (!apiKey || !projectId || !appId) return {};
   return { apiKey, projectId, appId, authDomain: env.FIREBASE_AUTH_DOMAIN || projectId + '.firebaseapp.com' };
 }

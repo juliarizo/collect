@@ -10,7 +10,15 @@ const config = webConfig({
 test('només es publiquen les dades de configuració web', () => {
   assert.equal(config.authDomain, 'project.firebaseapp.com');
   assert.equal('FIREBASE_PRIVATE_KEY' in config, false);
-  assert.equal(Object.keys(webConfig({})).length, 0);
+  assert.equal(Object.keys(webConfig({ FIREBASE_PROJECT_ID: 'other' })).length, 0);
+});
+
+test('el servidor inicia Collect amb la configuració web predeterminada', () => {
+  const defaults = webConfig({});
+  assert.equal(defaults.projectId, 'collect-18bac');
+  assert.equal(defaults.authDomain, 'collect-18bac.firebaseapp.com');
+  assert.equal(defaults.appId, '1:628778267318:web:e3cb244335f2662737ac17');
+  assert.ok(defaults.apiKey.startsWith('AIza'));
 });
 
 test('els convidats poden jugar sense configurar Firebase', async () => {

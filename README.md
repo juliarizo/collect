@@ -25,7 +25,9 @@ Prem **Prova en solitari** per començar directament una partida privada. Pots e
 
 ## Comptes amb Firebase Authentication
 
-A la consola de Firebase, registra una aplicació web al projecte Collect i activa **Authentication → Sign-in method → Email/Password**. A les variables del servidor (a Railway, **Variables** del servei), copia els valors de la configuració web i torna a desplegar.
+El joc fa servir la configuració web de **collect-18bac**. Activa [Authentication → Sign-in method → Email/Password](https://console.firebase.google.com/project/collect-18bac/authentication/providers) i desa els canvis. El desplegament de Collect no requereix variables addicionals.
+
+Per fer servir un altre projecte, defineix conjuntament les tres primeres variables al servidor i torna a desplegar.
 
 | Variable | Valor de firebaseConfig |
 | --- | --- |
