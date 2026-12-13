@@ -41,7 +41,7 @@ Prem **Prova en solitari** i selecciona un mapa sense límit de temps per comen�
 
 ## Comptes amb Firebase Authentication
 
-El joc fa servir la configuració web de **collect-18bac**. Activa [Authentication → Sign-in method → Email/Password](https://console.firebase.google.com/project/collect-18bac/authentication/providers) i desa els canvis. El desplegament de Collect no requereix variables addicionals.
+El joc fa servir la configuració web de **collect-18bac**. Activa [Authentication → Sign-in method → Email/Password](https://console.firebase.google.com/project/collect-18bac/authentication/providers) i desa els canvis. Aquesta configuració identifica l’aplicació web. El moneder de Firestore necessita també la credencial del servidor.
 
 Per fer servir un altre projecte, defineix conjuntament les tres primeres variables al servidor i torna a desplegar.
 
@@ -56,7 +56,15 @@ Quan hi ha configuració, al menú apareixen **Inicia sessió** i **Crea un comp
 
 ## Servidor i proves
 
-El moneder utilitza SQLite integrat a Node.js (versió 24 recomanada). A Railway, connecta un volum persistent al servei a `/data` abans del primer ús. El servidor utilitza `RAILWAY_VOLUME_MOUNT_PATH` i, si falta, escriu a `./data`. En sistemes de fitxers efímers, els redesplegaments poden esborrar els saldos.
+### Monedes a Cloud Firestore
+
+1. A [Firestore Database](https://console.firebase.google.com/project/collect-18bac/firestore), crea la base `(default)` en mode natiu, ubicació Madrid (`europe-southwest1`) i mode de producció. Mantén les escriptures del navegador bloquejades.
+2. Configura un compte de servei del projecte amb permisos de lectura i escriptura de dades de Firestore. A Railway, desa el contingut JSON complet com a variable privada `FIREBASE_SERVICE_ACCOUNT_JSON` del servei de Collect. El fitxer privat no ha de formar part del repositori.
+3. Desplega amb Node.js 24, `npm install` i `npm start`. Comprova que els registres indiquin **Moneders de Collect · Firestore**.
+
+El servidor desa el camp `coins` a `wallets/{uid}`. Els convidats tenen una col·lecció separada, `guestWallets`. Cada partida genera un comprovant a `matchRewards` en la mateixa transacció que actualitza els saldos.
+
+Sense la variable privada es conserva el funcionament anterior amb SQLite. En activar Firestore, el servidor importa els premis de `collect.sqlite` si el fitxer encara és accessible a `RAILWAY_VOLUME_MOUNT_PATH` o `./data`. Conserva el volum anterior durant la migració i comprova els saldos. Els desplegaments posteriors amb Firestore no necessiten el volum.
 
 - El servidor conserva les sales en memòria mentre el procés està engegat.
 - Executa `npm test` per verificar les regles de partida.

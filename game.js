@@ -138,7 +138,7 @@ function startRound(room, now) {
 
 // Validem el límit també en recollir per evitar punts entre dos ticks del servidor.
 function roundActive(room, now) {
-  if (room.phase !== 'playing') return false;
+  if (room.phase !== 'playing' || room.saving) return false;
   if (now < room.deadline) return true;
   room.phase = 'between';
   room.nextRound = now + ROUND_PAUSE;
@@ -163,7 +163,7 @@ export function collectCrop(room, player, now = Date.now()) {
   player.collected.push(crop.type);
 }
 
-export function deliverItem(room, player, now = Date.now(), award) {
+export async function deliverItem(room, player, now = Date.now(), award) {
   if (!roundActive(room, now)) return;
   const station = nearestStation(room.layout.stations, player);
   if (!station?.inReach) return;
@@ -177,7 +177,13 @@ export function deliverItem(room, player, now = Date.now(), award) {
         account: room.players.find(member => member.id === id).account,
         coins,
       }));
-      award(room.matchId, payouts);
+      room.saving = true;
+      try {
+        await award(room.matchId, payouts);
+      } finally {
+        room.saving = false;
+      }
+      if (room.phase !== 'playing') return;
     }
     room.standings = standings;
   }

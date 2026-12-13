@@ -386,7 +386,7 @@ test('cada moble només accepta el seu objecte una vegada i el progrés és indi
   }
 });
 
-test('els premis es paguen una vegada al final i cada revenja té un identificador nou', () => {
+test('els premis es paguen una vegada al final i cada revenja té un identificador nou', async () => {
   const room = createRoom('COINS', 34);
   const players = ['Pau', 'Mar', 'Nil', 'Ada'].map(name => addPlayer(room, name));
   const payouts = [];
@@ -402,9 +402,9 @@ test('els premis es paguen una vegada al final i cada revenja té un identificad
     for (const type of room.targets) {
       const { x, z } = room.layout.stations.find(s => s.type === type);
       Object.assign(winner, { x, z });
-      deliverItem(room, winner, 1000, save);
+      await deliverItem(room, winner, 1000, save);
     }
-    deliverItem(room, winner, 1001, save);
+    await deliverItem(room, winner, 1001, save);
     assert.equal(payouts.length, match + 1);
     assert.equal(payouts[match].prizes.map(p => p.coins).join(','), '20,15,10,5');
     assert.equal(payouts[match].prizes[0].account, 'account-1');
@@ -413,7 +413,7 @@ test('els premis es paguen una vegada al final i cada revenja té un identificad
   assert.equal(payouts[0].id === payouts[1].id, false);
 });
 
-test('si falla el pagament es pot repetir el lliurament sense perdre el premi', () => {
+test('si falla el pagament es pot repetir el lliurament sense perdre el premi', async () => {
   const room = createRoom('SOLO', 42, true);
   const player = addPlayer(room, 'Pau');
   startGame(room, player, 0);
@@ -422,9 +422,34 @@ test('si falla el pagament es pot repetir el lliurament sense perdre el premi', 
   player.delivered = room.targets.slice(1);
   const { x, z } = room.layout.stations.find(s => s.type === room.targets[0]);
   Object.assign(player, { x, z });
-  assert.throws(() => deliverItem(room, player, 100, () => { throw new Error('disc'); }));
+  await assert.rejects(() => deliverItem(room, player, 100, () => { throw new Error('disc'); }));
   assert.equal(player.score, 45);
   assert.equal(room.phase, 'playing');
-  deliverItem(room, player, 200, (id, prizes) => assert.equal(prizes[0].coins, 20));
+  await deliverItem(room, player, 200, (id, prizes) => assert.equal(prizes[0].coins, 20));
   assert.equal(room.phase, 'finished');
+});
+
+test('un pagament en curs bloqueja els lliuraments simultanis i la fi del temps', async () => {
+  const room = createRoom('PAY', 46, true);
+  const player = addPlayer(room, 'Ada');
+  startGame(room, player, 0);
+  player.score = 45;
+  player.collected = [...room.targets];
+  player.delivered = room.targets.slice(1);
+  const { x, z } = room.layout.stations.find(s => s.type === room.targets[0]);
+  Object.assign(player, { x, z });
+  let finish;
+  let calls = 0;
+  const award = () => {
+    calls++;
+    return new Promise(resolve => { finish = resolve; });
+  };
+  const pending = deliverItem(room, player, 19998, award);
+  await deliverItem(room, player, 19999, award);
+  tick(room, 0.05, 20001);
+  assert.equal(calls, 1);
+  finish();
+  await pending;
+  assert.equal(room.phase, 'finished');
+  assert.equal(player.score, 50);
 });

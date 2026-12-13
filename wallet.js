@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 export function openWallets(directory) {
@@ -36,4 +36,23 @@ export function openWallets(directory) {
     balance: account => total.get(account).balance,
     close: () => db.close(),
   };
+}
+
+// Reutilitzem l’identificador original de cada partida perquè repetir la migració sigui segur.
+export async function importPreviousRewards(directory, projectId, wallets) {
+  const path = join(directory, 'collect.sqlite');
+  if (!existsSync(path)) return;
+  const db = new DatabaseSync(path, { readOnly: true });
+  try {
+    const rows = db.prepare('SELECT account, match_id, coins FROM rewards ORDER BY match_id').all();
+    const matches = new Map();
+    for (const { account, match_id, coins } of rows) {
+      if (!account.startsWith('firebase:' + projectId + ':') && !account.startsWith('guest:')) continue;
+      if (!matches.has(match_id)) matches.set(match_id, []);
+      matches.get(match_id).push({ account, coins });
+    }
+    for (const [id, payouts] of matches) await wallets.award(id, payouts);
+  } finally {
+    db.close();
+  }
 }

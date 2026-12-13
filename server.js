@@ -1,4 +1,5 @@
-import { openWallets } from './wallet.js';
+import { openWallets, importPreviousRewards } from './wallet.js';
+import { connectFirestore } from './firestore-wallet.js';
 import { webConfig, playerIdentity } from './firebase.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -6,7 +7,13 @@ import { randomInt } from 'node:crypto';
 import { addPlayer, collectCrop, deliverItem, createRoom, removePlayer, snapshot, beginVote, castVote, tick } from './game.js';
 
 const firebase = webConfig(process.env);
-const wallets = openWallets(process.env.RAILWAY_VOLUME_MOUNT_PATH || './data');
+const directory = process.env.RAILWAY_VOLUME_MOUNT_PATH || './data';
+const credentials = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+const wallets = credentials
+  ? await connectFirestore(firebase.projectId, credentials)
+  : openWallets(directory);
+if (credentials) await importPreviousRewards(directory, firebase.projectId, wallets);
+console.log('Moneders de Collect · ' + (credentials ? 'Firestore' : 'SQLite'));
 
 function walletAccount(identity, guestId) {
   if (identity.uid) return 'firebase:' + firebase.projectId + ':' + identity.uid;
@@ -111,7 +118,7 @@ const server = createServer(async (request, response) => {
     if (!account) return send(response, 400, { error: 'Actualitza la pàgina per obrir el moneder.' });
     if (pathname === '/balance') {
       try {
-        return send(response, 200, { balance: wallets.balance(account) });
+        return send(response, 200, { balance: await wallets.balance(account) });
       } catch {
         return send(response, 503, { error: 'No s’ha pogut consultar el saldo.' });
       }
@@ -166,7 +173,7 @@ const server = createServer(async (request, response) => {
     if (data.round === room.round) {
       if (data.action === 'deliver') {
         try {
-          deliverItem(room, player, Date.now(), wallets.award);
+          await deliverItem(room, player, Date.now(), wallets.award);
         } catch {
           return send(response, 503, { error: 'No s’han pogut desar les monedes. Torna a prémer Guarda.' });
         }

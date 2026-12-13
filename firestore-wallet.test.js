@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { firestoreWallets } from './firestore-wallet.js';
+
+function simulatedDatabase() {
+  const values = new Map();
+  function snapshot(path) {
+    return { exists: values.has(path), get: key => values.get(path)?.[key] };
+  }
+  return {
+    collection: name => ({
+      doc: id => ({ path: name + '/' + id, get: async () => snapshot(name + '/' + id) }),
+    }),
+    async runTransaction(work) {
+      const pending = new Map();
+      await work({
+        get: ref => snapshot(ref.path),
+        set: (ref, data) => pending.set(ref.path, { coins: (values.get(ref.path)?.coins ?? 0) + data.coins }),
+        create: (ref, data) => pending.set(ref.path, data),
+      });
+      for (const [path, data] of pending) values.set(path, data);
+    },
+  };
+}
+
+test('Firestore conserva els saldos per UID i ignora partides ja pagades', async () => {
+  const db = simulatedDatabase();
+  const accounts = firestoreWallets(db, 'test', value => value);
+  const a = 'firebase:test:one', b = 'firebase:test:two';
+  const payouts = [{ account: a, coins: 20 }, { account: b, coins: 15 }];
+  assert.equal(await accounts.balance(a), 0);
+  await accounts.award('first', payouts);
+  const reopened = firestoreWallets(db, 'test', value => value);
+  await reopened.award('first', payouts);
+  await reopened.award('next', [{ account: b, coins: 10 }]);
+  assert.equal(await reopened.balance(a), 20);
+  assert.equal(await reopened.balance(b), 25);
+  await assert.rejects(() => reopened.award('bad', [
+    { account: a, coins: 5 }, { account: b, coins: -10 },
+  ]));
+  assert.equal(await reopened.balance(a), 20);
+});
