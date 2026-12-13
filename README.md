@@ -1,12 +1,14 @@
 # Collect · Cursa de recol·lecció
 
+**[Juga a Collect](https://collect-production-ad12c399.up.railway.app/)**
+
 Joc web de recol·lecció per a **2–4 jugadors**, amb tres escenaris 3D, personatges personalitzables i una càmera que segueix el jugador. Cada sala vota l’escenari i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
 
 ## Com jugar
 
-1. Amb Node.js 20 o posterior, executa `npm start` des de la carpeta del projecte. No cal instal·lar paquets.
-2. Obre [http://localhost:3000](http://localhost:3000), escriu el teu nom i prem **Crea una sala**.
-3. Comparteix el codi de la part superior. Els altres jugadors han d’obrir el mateix servidor i introduir el codi. Per provar-ho al mateix ordinador, obre una pestanya nova per a cada jugador.
+1. Obre el joc i inicia sessió o escriu el teu nom per jugar com a convidat.
+2. Prem **Crea una sala** i comparteix el codi que apareix a la part superior.
+3. Els altres jugadors han d’obrir el joc, introduir el codi i prémer **Entra**.
 4. Quan sigueu entre 2 i 4, l’amfitrió prem **Vota el mapa**. Teniu 15 segons per votar. La partida comença quan tothom ha votat o s’esgota el temps. Mou-te amb **WASD** o les **fletxes** i prem **E** a prop d’un objecte. En pantalles tàctils hi ha fletxes i un botó **Recull**.
 5. Cada ronda dura com a màxim **20 segons**. El comptador es torna rosa quan en queden 5. Si s’esgota el temps, la ronda acaba sense punts i la següent comença automàticament.
 6. La cistella demana **4 tipus** d’objectes a les rondes 1–3, **5 tipus** a les rondes 4–6 i **6 tipus** a partir de la ronda 7. La primera persona a recollir-ne un de cada guanya **5 punts**. Qui arribi primer a **50 punts** guanya la partida.
@@ -46,7 +48,5 @@ Quan hi ha configuració, al menú apareixen **Inicia sessió** i **Crea un comp
 
 ## Servidor i proves
 
-- A la mateixa xarxa local, obriu `http://IP-DE-L-ORDINADOR:3000` des de cada dispositiu.
-- Per jugar per Internet, cal allotjar el projecte en un servidor compatible amb Node.js i connexions SSE. El port es pot definir amb `PORT`.
 - El servidor conserva les sales en memòria mentre el procés està engegat.
 - Executa `npm test` per verificar les regles de partida.
