@@ -1,3 +1,4 @@
+import { startAccounts, accountToken } from './auth.js';
 import { colorWheel } from './color.js';
 import { ANIMALS, ACCESSORIES, OUTFITS, CROPS, nearestCrop, normalizeAvatar } from './farm.js';
 import { createScene, cropIcon, drawPortrait } from './scene.js';
@@ -224,7 +225,10 @@ entry.addEventListener('submit', async event => {
   if (button.disabled || session) return;
   const buttons = [...entry.querySelectorAll('button')];
   buttons.forEach(item => { item.disabled = true; });
-  try { connect(await post('/room', { mode: button.value, name, code, avatar })); }
+  try {
+    const idToken = await accountToken();
+    connect(await post('/room', { mode: button.value, name, code, avatar, idToken }));
+  }
   catch (error) { notice(error.message); }
   finally { buttons.forEach(item => { item.disabled = false; }); }
 });
@@ -314,4 +318,5 @@ function drawLogo() {
 }
 
 drawLogo();
+startAccounts(notice).catch(() => notice('No s’ha pogut carregar Firebase. Pots jugar com a convidat.'));
 createScene(byId('farm'), () => ({ state, id: session?.id, avatar }));

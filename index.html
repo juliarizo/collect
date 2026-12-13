@@ -13,6 +13,12 @@
   <header class="top">
     <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><span>COLLECT</span></div>
     <div id="timer" role="timer" aria-label="Temps restant de la ronda" hidden></div>
+    <div id="account" hidden>
+      <button id="login" type="button" class="quiet">Inicia sessió</button>
+      <button id="register" type="button" class="secondary">Crea un compte</button>
+      <strong id="profile" hidden></strong>
+      <button id="logout" type="button" class="quiet" hidden>Tanca la sessió</button>
+    </div>
     <div id="room-actions" class="room-actions" hidden>
       <button id="copy" class="code" type="button" title="Copia l’enllaç de la sala"></button>
       <span id="solo-badge" class="eyebrow" hidden>MODE DE PROVA</span>
@@ -85,6 +91,25 @@
       </div>
     </section>
   </main>
+  <dialog id="auth-dialog" class="card" aria-labelledby="auth-title">
+    <form id="auth-form">
+      <h2 id="auth-title">Inicia sessió</h2>
+      <label id="nickname-field">Nom de jugador
+        <input id="nickname" autocomplete="nickname" maxlength="20" placeholder="El nom que veuran els altres">
+      </label>
+      <label>Correu electrònic
+        <input type="email" id="email" autocomplete="username" required>
+      </label>
+      <label>Contrasenya
+        <input type="password" id="password" autocomplete="current-password" required>
+      </label>
+      <p id="auth-error" role="alert"></p>
+      <button type="submit" id="auth-submit" class="primary">Inicia sessió</button>
+      <button type="button" id="auth-switch"></button>
+      <button type="button" aria-label="Tanca" id="auth-close">×</button>
+    </form>
+  </dialog>
+
   <dialog id="wardrobe" class="card" aria-labelledby="wardrobe-title">
     <h2 id="wardrobe-title">El teu personatge</h2>
     <form id="appearance">

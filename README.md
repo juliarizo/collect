@@ -23,6 +23,19 @@ Al menú principal, prem **Personalitza el personatge**. Tria un gat, un gos, un
 
 Prem **Prova en solitari** per començar directament una partida privada. Pots escriure el teu nom o deixar el camp buit. El mapa, els controls i les regles de puntuació són els mateixos que al multijugador.
 
+## Comptes amb Firebase Authentication
+
+A la consola de Firebase, registra una aplicació web al projecte Collect i activa **Authentication → Sign-in method → Email/Password**. A les variables del servidor (a Railway, **Variables** del servei), copia els valors de la configuració web i torna a desplegar.
+
+| Variable | Valor de firebaseConfig |
+| --- | --- |
+| FIREBASE_API_KEY | apiKey |
+| FIREBASE_PROJECT_ID | projectId |
+| FIREBASE_APP_ID | appId |
+| FIREBASE_AUTH_DOMAIN | authDomain (opcional) |
+
+Quan hi ha configuració, al menú apareixen **Inicia sessió** i **Crea un compte**. Firebase desa la sessió al navegador. El servidor consulta el perfil en entrar a una sala i només mostra el nom de jugador. Per jugar com a convidat, escriu un nom directament al menú. Els personatges continuen desats al navegador.
+
 ## Servidor i proves
 
 - A la mateixa xarxa local, obriu `http://IP-DE-L-ORDINADOR:3000` des de cada dispositiu.

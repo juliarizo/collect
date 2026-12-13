@@ -1,13 +1,15 @@
+import { webConfig, playerIdentity } from './firebase.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { randomInt } from 'node:crypto';
 import { addPlayer, collectCrop, createRoom, removePlayer, snapshot, startGame, tick } from './game.js';
 
+const firebase = webConfig(process.env);
 const assets = new Map();
 for (const [file, type] of Object.entries({
   'index.html': 'text/html', 'style.css': 'text/css', 'client.js': 'text/javascript',
   'render.js': 'text/javascript', 'models.js': 'text/javascript', 'landscape.js': 'text/javascript',
-  'color.js': 'text/javascript', 'scene.js': 'text/javascript', 'farm.js': 'text/javascript',
+  'auth.js': 'text/javascript', 'color.js': 'text/javascript', 'scene.js': 'text/javascript', 'farm.js': 'text/javascript',
 })) {
   const content = await readFile(new URL(file, import.meta.url));
   assets.set(file === 'index.html' ? '/' : `/${file}`, { content, type });
@@ -52,6 +54,9 @@ async function readJson(request) {
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const { pathname } = url;
+  if (request.method === 'GET' && pathname === '/firebase-config') {
+    return send(response, 200, firebase);
+  }
   if (request.method === 'GET' && assets.has(pathname)) {
     const asset = assets.get(pathname);
     response.writeHead(200, { 'Content-Type': `${asset.type}; charset=utf-8`, 'Cache-Control': 'no-cache' });
@@ -92,7 +97,9 @@ const server = createServer(async (request, response) => {
   if (pathname === '/room') {
     const solo = data.mode === 'solo';
     const enteredName = typeof data.name === 'string' ? data.name.trim().slice(0, 20) : '';
-    const name = enteredName || (solo ? 'Granger' : '');
+    const identity = await playerIdentity(firebase, data.idToken, enteredName);
+    if (identity.error) return send(response, identity.status, { error: identity.error });
+    const name = identity.name || (solo ? 'Granger' : '');
     if (!name) return send(response, 400, { error: 'Escriu el teu nom.' });
     let room;
     if (data.mode === 'create' || solo) {

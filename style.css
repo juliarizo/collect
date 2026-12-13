@@ -221,3 +221,33 @@ body:not(.in-game) .brand { visibility: hidden; }
   .choices span { padding: 6px; font-size: .8rem; }
   .wardrobe-actions button { font-size: .82rem; padding: 7px; }
 }
+
+#account { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+#account .quiet, #profile {
+  background: #201838ed;
+  border: 2px solid #9b82bd;
+  color: var(--cream);
+  padding: 9px;
+  font-weight: bold;
+}
+#profile { color: var(--yellow); max-width: 35vw; text-overflow: ellipsis; overflow: hidden; }
+#auth-dialog { width: min(94vw, 375px); padding: 24px; background: #211932; color: var(--cream); }
+#auth-dialog::backdrop { background: #0d0827bb; }
+#auth-title { margin: 0 25px 20px 0; font-size: 1.3rem; }
+#auth-form label { display: block; margin-top: 14px; font-size: .9rem; font-weight: bold; }
+#auth-form input { display: block; margin-top: 6px; width: 100%; padding: 10px; border: 2px solid #675481; color: white; background: #120e26; font-size: 1rem; }
+#auth-error { color: #ffa8bd; font-size: .86rem; }
+#auth-switch, #auth-close { color: var(--cream); border: 0; background: none; }
+#auth-switch { display: block; margin: 14px auto 0; text-decoration: underline; }
+#auth-close { position: absolute; right: 12px; top: 12px; font-size: 1.7rem; }
+#auth-submit { justify-content: center; }
+@media (max-width: 719px) {
+  .top:has(#account:not([hidden])) .brand { display: none; }
+  #account { font-size: .81rem; }
+  #account button { padding: 8px; }
+}
+
+body.in-game #account, .top:has(#room-actions:not([hidden])) #account { display: none; }
+@media (min-width: 720px) and (max-height: 760px) {
+  #account { font-size: .82rem; }
+}
