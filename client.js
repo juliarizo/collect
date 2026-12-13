@@ -53,6 +53,8 @@ function render() {
   byId('lobby').hidden = !lobby;
   byId('hud').hidden = !game;
   byId('room-actions').hidden = !state;
+  byId('copy').hidden = Boolean(state?.solo);
+  byId('solo-badge').hidden = !state?.solo;
   document.body.classList.toggle('in-game', game);
   if (!state) return;
 
@@ -107,7 +109,7 @@ function render() {
   byId('result-label').textContent = finished ? 'FINAL DE LA PARTIDA' : 'FINAL DE LA RONDA';
   byId('winner').textContent = `Guanya ${state.winner}!`;
   byId('result-detail').textContent = finished ? 'Ha arribat als 50 punts.' : '+5 punts · La ronda següent començarà de seguida.';
-  byId('replay').hidden = !finished || !host || state.players.length < 2;
+  byId('replay').hidden = !finished || !host || (!state.solo && state.players.length < 2);
 }
 
 function reset() {

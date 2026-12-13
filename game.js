@@ -5,12 +5,13 @@ export const ROUND_PAUSE = 2800;
 const POINTS = 5;
 const SPEED = 8.5;
 
-export function createRoom(code, seed = randomBytes(4).readUInt32LE()) {
-  return { code, seed, farm: makeFarm(seed), players: [], phase: 'lobby', round: 0,
+export function createRoom(code, seed = randomBytes(4).readUInt32LE(), solo = false) {
+  return { code, seed, solo, farm: makeFarm(seed), players: [], phase: 'lobby', round: 0,
     targets: [], items: [], winner: null, nextRound: 0, host: null };
 }
 
 export function addPlayer(room, name) {
+  if (room.solo && room.players.length) return null;
   const slot = COLORS.findIndex((color) => !room.players.some(player => player.color === color));
   if (slot < 0 || room.phase !== 'lobby') return null;
   const [x, z] = SPAWNS[slot];
@@ -34,7 +35,8 @@ export function removePlayer(room, player) {
 }
 
 export function startGame(room, player) {
-  if (room.host !== player.id || room.players.length < 2 || !['lobby', 'finished'].includes(room.phase)) return false;
+  const minimumPlayers = room.solo ? 1 : 2;
+  if (room.host !== player.id || room.players.length < minimumPlayers || !['lobby', 'finished'].includes(room.phase)) return false;
   room.round = 0;
   for (const member of room.players) member.score = 0;
   startRound(room);
@@ -109,7 +111,7 @@ export function tick(room, seconds, now) {
 }
 
 export function snapshot(room) {
-  const { code, seed, host, phase, round, targets, items, winner } = room;
+  const { code, seed, solo, host, phase, round, targets, items, winner } = room;
   const players = room.players.map(({ id, name, color, x, z, score, collected }) => ({ id, name, color, x, z, score, collected }));
-  return { code, seed, host, phase, round, targets, items, winner, players };
+  return { code, seed, solo, host, phase, round, targets, items, winner, players };
 }

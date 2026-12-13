@@ -45,6 +45,7 @@ h1 span { color: var(--yellow); }
 .secondary:hover { background: #efd292; }
 .join { border-top: 1px solid #e6d9ba; margin-top: 12px; padding-top: 10px; }
 .join-row { display: flex; gap: 7px; }
+.practice { width: 100%; margin-top: 10px; }
 .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .label-row span { font-size: .72rem; color: #536859; font-weight: 750; white-space: nowrap; }
 .roster { padding: 0; list-style: none; margin: 2px 0 0; }

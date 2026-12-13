@@ -63,3 +63,26 @@ test('si marxa l’amfitrió, la sala conserva un amfitrió i espera un altre ju
   assert.equal(room.phase, 'lobby');
   assert.equal(room.items.length, 0);
 });
+
+test('el mode de prova comença amb un jugador i permet tornar a jugar', () => {
+  const room = createRoom('PROVA', 39, true);
+  const player = addPlayer(room, 'Granger');
+  assert.equal(addPlayer(room, 'Convidat'), null);
+  assert.equal(startGame(room, player), true);
+  assert.equal(snapshot(room).solo, true);
+  assert.equal(room.phase, 'playing');
+  assert.equal(room.players.length, 1);
+
+  player.score = 45;
+  for (const type of room.targets) {
+    const item = room.items.find(item => item.type === type);
+    player.x = item.x;
+    player.z = item.z;
+    collectCrop(room, player);
+  }
+  assert.equal(player.score, 50);
+  assert.equal(room.phase, 'finished');
+  assert.equal(startGame(room, player), true);
+  assert.equal(player.score, 0);
+  assert.equal(room.round, 1);
+});

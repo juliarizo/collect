@@ -12,6 +12,10 @@ Joc web de recol·lecció per a **2–4 jugadors**, amb una granja 3D de vista i
 
 Cada jugador porta la seva cistella i pot recollir el mateix tipus d’objecte que els altres. Entre rondes, les cistelles es buiden i la granja rep un nou conjunt d’objectes.
 
+## Mode de prova
+
+Prem **Prova en solitari** per començar directament una partida privada. Pots escriure el teu nom o deixar el camp buit. El mapa, els controls i les regles de puntuació són els mateixos que al multijugador.
+
 ## Servidor i proves
 
 - A la mateixa xarxa local, obriu `http://IP-DE-L-ORDINADOR:3000` des de cada dispositiu.

@@ -89,19 +89,21 @@ const server = createServer(async (request, response) => {
   catch { return send(response, 400, { error: 'Missatge incorrecte.' }); }
 
   if (pathname === '/room') {
-    const name = typeof data.name === 'string' ? data.name.trim().slice(0, 20) : '';
+    const solo = data.mode === 'solo';
+    const enteredName = typeof data.name === 'string' ? data.name.trim().slice(0, 20) : '';
+    const name = enteredName || (solo ? 'Granger' : '');
     if (!name) return send(response, 400, { error: 'Escriu el teu nom.' });
     let room;
-    if (data.mode === 'create') {
+    if (data.mode === 'create' || solo) {
       if (rooms.size >= 300) return send(response, 503, { error: 'El servidor és ple. Torna-ho a provar.' });
       let code;
       do { code = Array.from({ length: 5 }, () => alphabet[randomInt(alphabet.length)]).join(''); }
       while (rooms.has(code));
-      room = createRoom(code);
+      room = createRoom(code, undefined, solo);
       rooms.set(code, room);
     } else if (data.mode === 'join') {
       room = rooms.get(typeof data.code === 'string' ? data.code.trim().toUpperCase() : '');
-      if (!room) return send(response, 404, { error: 'No hem trobat aquesta sala.' });
+      if (!room || room.solo) return send(response, 404, { error: 'No hem trobat aquesta sala.' });
     } else {
       return send(response, 400, { error: 'Tria si vols crear una sala o entrar-hi.' });
     }
@@ -109,6 +111,7 @@ const server = createServer(async (request, response) => {
     if (!player) return send(response, 409, { error: room.phase === 'lobby' ? 'La sala és plena.' : 'La partida ja ha començat.' });
     player.expires = Date.now() + expiry;
     player.sequence = 0;
+    if (solo) startGame(room, player);
     broadcast(room);
     return send(response, 200, { code: room.code, id: player.id, token: player.token });
   }
