@@ -1,4 +1,4 @@
-import { makeFarm, randomFrom } from './farm.js';
+import { LIMIT, LOOP, makeFarm, randomFrom } from './farm.js';
 import { model } from './models.js';
 
 function barn(faces, x, z) {
@@ -63,18 +63,37 @@ export function landscape(seed, preview) {
     scenery.push({ x,z,faces });
   }
   if (!preview) tile(0,0,160,160,'#1d3745',-0.11);
-  for (let x=-30;x<30;x+=5) for (let z=-30;z<30;z+=5) {
+  const edge = preview ? 24 : LIMIT;
+  const extent = edge + 6;
+  for (let x=-extent;x<extent;x+=5) for (let z=-extent;z<extent;z+=5) {
     tile(x+2.5,z+2.5,5,5,random()<0.5 ? '#285052' : '#295454');
   }
   const road = preview ? 2 : 0;
-  tile(road,0,4.4,50,'#765371',0.012);
-  tile(0,0,50,3.6,'#765371',0.013);
-  for (let i=0;i<430;i++) {
-    const x=random()*46-23, z=random()*46-23;
-    if (Math.abs(x-road)<2 || Math.abs(z)<1.6) {
+  const length = 2 * edge + 2;
+  tile(road,0,4.4,length,'#765371',0.012);
+  tile(0,0,length,3.6,'#765371',0.013);
+  if (!preview) {
+    for (const sign of [-1,1]) {
+      tile(sign*LOOP,0,3.2,2*LOOP+3.2,'#765371',0.014);
+      tile(0,sign*LOOP,2*LOOP,3.2,'#765371',0.015);
+      lamp(ground,lights,sign*(LOOP+2),LOOP+2,true);
+      lamp(ground,lights,sign*(LOOP+2),-LOOP-2,false);
+    }
+  }
+  const grass = new Map();
+  const details = preview ? 430 : 800;
+  for (let i=0;i<details;i++) {
+    const x=(random()*2-1)*edge, z=(random()*2-1)*edge;
+    const outer = Math.max(Math.abs(x),Math.abs(z));
+    const onLoop = !preview && Math.abs(outer-LOOP)<1.4;
+    if (onLoop || Math.abs(x-road)<2 || Math.abs(z)<1.6) {
       tile(x,z,0.12+random()*0.52,0.08+random()*0.15,random()<0.5?'#946580':'#634364',0.024);
     } else {
-      cone(x,0,z,0.08,random()*0.3+0.1,0.08,random()<0.5?'#409774':'#32716a');
+      const cx = Math.floor(x/6)*6+3, cz = Math.floor(z/6)*6+3;
+      const key = cx + ',' + cz;
+      if (!grass.has(key)) grass.set(key, { x:cx, z:cz, faces:[] });
+      const tuft = model(grass.get(key).faces,x,0,z);
+      tuft.cone(0,0,0,0.08,random()*0.3+0.1,0.08,random()<0.5?'#409774':'#32716a');
     }
   }
   const house = preview ? { x:2.4,z:-12 } : farm.barn;
@@ -102,17 +121,17 @@ export function landscape(seed, preview) {
   for (const { x,z,size } of trees) {
     prop(x,z,faces=>pine(faces,x,z,size,random()<0.5?'#16816d':'#376080'));
   }
-  for (let i=-24;i<=24;i+=3) {
+  for (let i=-edge;i<=edge;i+=3) {
     for (const s of [-1,1]) {
-      box(i,0,s*23.7,0.24,1.15,0.24,'#aa6378');
-      box(s*23.7,0,i,0.24,1.15,0.24,'#aa6378');
-      if (i<24) {
-        box(i+1.5,0.65,s*23.7,3,0.19,0.13,'#e08c87');
-        box(s*23.7,0.65,i+1.5,0.13,0.19,3,'#e08c87');
+      box(i,0,s*(edge+0.7),0.24,1.15,0.24,'#aa6378');
+      box(s*(edge+0.7),0,i,0.24,1.15,0.24,'#aa6378');
+      if (i<edge) {
+        box(i+1.5,0.65,s*(edge+0.7),3,0.19,0.13,'#e08c87');
+        box(s*(edge+0.7),0.65,i+1.5,0.13,0.19,3,'#e08c87');
       }
     }
-    pine(ground,i,-26,1+random()*1.3,'#233455');
-    cone(i,0,-30,8,5+random()*7,4,'#533968');
+    pine(ground,i,-edge-4,1+random()*1.3,'#233455');
+    cone(i,0,-edge-9,8,5+random()*7,4,'#533968');
   }
   const lamps = preview ? [[0,-2,true],[4.6,-2.9,false],[-3,-9,false]] :
     [[-2.4,-2.4,true],[2.4,2.4,false],[house.x+3,-9,true],[pond.x,pond.z-4.3,false]];
@@ -126,5 +145,5 @@ export function landscape(seed, preview) {
     }
     oval(1.8,0.052,1.9,1.55,0.81,'#5d415e');
   }
-  return { ground, scenery, lights, house, pond };
+  return { ground, grass: [...grass.values()], scenery, lights, house, pond };
 }

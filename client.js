@@ -84,7 +84,7 @@ function render() {
     return;
   }
 
-  byId('round').textContent = `Ronda ${state.round}`;
+  byId('round').textContent = `Ronda ${state.round} · ${me.collected.length}/${state.targets.length}`;
   byId('targets').replaceChildren(...state.targets.map(type => {
     const item = document.createElement('li');
     const icon = document.createElement('span');

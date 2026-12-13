@@ -112,7 +112,11 @@ export function createScene(canvas, getGame) {
     } else {
       if (!preview) screen.clear('#251c42');
       screen.draw(world.ground);
+      for (const patch of world.grass) {
+        if (screen.visible(patch.x,0,patch.z,4.5)) screen.draw(patch.faces);
+      }
       for (const prop of world.scenery) {
+        if (!screen.visible(prop.x,3,prop.z,7)) continue;
         let faded = false;
         if (!preview) {
           const barn = prop.x === world.house.x && prop.z === world.house.z;
@@ -135,6 +139,7 @@ export function createScene(canvas, getGame) {
     } else {
       for (const item of state.items) {
         if (viewer.collected.includes(item.type)) continue;
+        if (!screen.visible(item.x,1,item.z,3)) continue;
         available.push(item);
         crop(faces,item.type,item.x,item.z,0.27+Math.sin(time/330+item.x)*0.14);
       }

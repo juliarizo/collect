@@ -58,8 +58,9 @@ h1 span { color: #ff82ad; }
 .hint:empty { display: none; }
 .hud-row { position: fixed; top: 76px; left: clamp(18px, 4vw, 58px); right: clamp(18px, 4vw, 58px); display: flex; gap: 10px; justify-content: space-between; align-items: start; }
 .targets { min-width: 245px; }
-.targets-list { display: flex; list-style: none; margin: 3px 0 0; padding: 0; gap: 6px; }
-.targets-list li { flex: 1; display: grid; place-items: center; gap: 2px; padding: 5px 5px 6px; border-radius: 2px; background: #483060; font-size: .7rem; font-weight: 750; }
+.targets-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 3px 0 0; padding: 0; gap: 6px; }
+.targets-list:has(li:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.targets-list li { display: grid; place-items: center; gap: 2px; padding: 5px 5px 6px; border-radius: 2px; background: #483060; font-size: .7rem; font-weight: 750; }
 .targets-list li.done { background: #75d8ab; color: #1f1934; }
 .targets-list .icon { font-size: 1.2rem; height: 28px; }
 .icon canvas { display: block; image-rendering: pixelated; }
@@ -101,6 +102,8 @@ body:not(.in-game) .brand { visibility: hidden; }
   .hud-row .card { min-width: 0; padding: 7px; border-radius: 2px; }
   .targets { flex: 1; }
   .targets-list { gap: 3px; }
+  .targets .label-row { flex-wrap: wrap; gap: 1px; }
+  .targets-list .icon, .icon canvas { width: 21px; height: 21px; }
   .targets-list li { padding: 3px 1px; font-size: clamp(.49rem, 2.1vw, .65rem); }
   .scoreboard { width: clamp(108px, 33vw, 190px); }
   .label-row h2 { font-size: .69rem; }

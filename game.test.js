@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { renderer } from './render.js';
 import { addPlayer, collectCrop, createRoom, removePlayer, ROUND_PAUSE, snapshot, startGame, tick } from './game.js';
-import { canWalk } from './farm.js';
+import { canWalk, LIMIT, LOOP } from './farm.js';
 
 test('només l’amfitrió pot començar i la sala admet de dos a quatre jugadors', () => {
   const room = createRoom('PROVA', 42);
@@ -28,8 +29,16 @@ test('la ronda puntua una sola vegada i la partida acaba quan algú arriba a 50 
     assert.equal(room.round, round);
     assert.equal(room.phase, 'playing');
     assert.equal(host.collected.length, 0);
-    assert.equal(room.items.length, 12);
-    assert.ok(room.items.every(item => canWalk(room.farm, item.x, item.z)));
+    const required = round <= 3 ? 4 : round <= 6 ? 5 : 6;
+    assert.equal(new Set(room.targets).size, required);
+    assert.equal(room.items.length, required * 4);
+    for (const type of room.targets) {
+      const copies = room.items.filter(item => item.type === type);
+      assert.equal(copies.length, 4);
+      assert.equal(copies.filter(item => Math.max(Math.abs(item.x), Math.abs(item.z)) >= LOOP).length, 2);
+    }
+    assert.ok(room.items.every(item => Math.abs(item.x) <= LIMIT && Math.abs(item.z) <= LIMIT
+      && canWalk(room.farm, item.x, item.z)));
     collectCrop(room, host, now);
     assert.equal(host.collected.length, 0);
 
@@ -85,4 +94,29 @@ test('el mode de prova comença amb un jugador i permet tornar a jugar', () => {
   assert.equal(startGame(room, player), true);
   assert.equal(player.score, 0);
   assert.equal(room.round, 1);
+});
+
+test('el terra no travessa el camí quan la càmera avança', () => {
+  const context = {
+    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+  };
+  const screen = renderer({ getContext: () => context });
+  const pitch = 0.87;
+  const road = {
+    points: [[-2,0.012,-37],[2,0.012,-37],[2,0.012,37],[-2,0.012,37]],
+    color: '#ff0000', light: 30, grain: 0,
+  };
+  const grass = {
+    points: [[-5,0,-5],[5,0,-5],[5,0,5],[-5,0,5]],
+    color: '#00ff00', light: 30, grain: 0,
+  };
+  for (let step = 0; step < 20; step++) {
+    const z = 15 * Math.cos(pitch) + step * 0.21 - 2;
+    screen.begin({ x: 0, y: 15 * Math.sin(pitch), z, pitch, zoom: 0.93 }, 160, 100);
+    screen.draw([grass, road]);
+    const { pixels } = screen.capture();
+    for (let row = 40; row <= 60; row++) {
+      assert.ok(pixels[row * 160 + 80] & 255);
+    }
+  }
 });

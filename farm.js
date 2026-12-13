@@ -1,4 +1,5 @@
-export const LIMIT = 23;
+export const LIMIT = 36;
+export const LOOP = 23;
 export const REACH = 1.8;
 export const GOAL = 50;
 export const COLORS = ['#fa5479', '#55ffc4', '#be8dff', '#ffc254'];
@@ -26,12 +27,18 @@ export function makeFarm(seed) {
   const barn = { x: (11 + Math.floor(random() * 5)) * side, z: -13, w: 8, d: 6 };
   const pond = { x: -14 * side, z: 10 + Math.floor(random() * 5), w: 9, d: 7 };
   const fields = [{ x: -13 * side, z: -13 }, { x: 13 * side, z: 13 }];
+  for (const sign of [-1, 1]) {
+    fields.push({ x: 30 * sign, z: -12 * sign }, { x: 12 * sign, z: 30 * sign });
+  }
   const trees = [];
+  const edge = LIMIT - 2;
 
-  for (let i = 0; i < 50 && trees.length < 20; i++) {
-    const x = Math.round(random() * 42 - 21);
-    const z = Math.round(random() * 42 - 21);
+  for (let i = 0; i < 300 && trees.length < 54; i++) {
+    const x = Math.round(random() * 2 * edge - edge);
+    const z = Math.round(random() * 2 * edge - edge);
     if (Math.abs(x) < 4 || Math.abs(z) < 4) continue;
+    if (Math.abs(Math.abs(x) - LOOP) < 3 || Math.abs(Math.abs(z) - LOOP) < 3) continue;
+    if (Math.abs(x - barn.x) < 3 && z < 0 && z > barn.z) continue;
     if ([barn, pond, ...fields].some(area => Math.abs(x - area.x) < 7 && Math.abs(z - area.z) < 6)) continue;
     if (trees.some(tree => Math.hypot(x - tree.x, z - tree.z) < 3.5)) continue;
     trees.push({ x, z, size: 0.85 + random() * 0.5 });

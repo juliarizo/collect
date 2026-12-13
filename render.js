@@ -28,8 +28,9 @@ export function renderer(canvas) {
     const up = y - camera.y;
     const distance = forward * cosine - up * sine;
     const scale = focal / distance;
-    return [Math.round(width / 2 + (x - camera.x) * scale),
-      Math.round(height / 2 - (forward * sine + up * cosine) * scale), 1 / distance];
+    // Arrodonir aquí altera la profunditat interpolada dels camins sobre el terra.
+    return [width / 2 + (x - camera.x) * scale,
+      height / 2 - (forward * sine + up * cosine) * scale, 1 / distance];
   }
 
   function pack(r, g, b) {
@@ -53,10 +54,11 @@ export function renderer(canvas) {
     const [ax, ay, az] = a, [bx, by, bz] = b, [cx, cy, cz] = c;
     const area = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
     if (!area) return;
-    const left = Math.max(0, Math.min(ax, bx, cx));
-    const right = Math.min(width - 1, Math.max(ax, bx, cx));
-    const top = Math.max(0, Math.min(ay, by, cy));
-    const bottom = Math.min(height - 1, Math.max(ay, by, cy));
+    const left = Math.max(0, Math.ceil(Math.min(ax, bx, cx)));
+    const right = Math.min(width - 1, Math.floor(Math.max(ax, bx, cx)));
+    const top = Math.max(0, Math.ceil(Math.min(ay, by, cy)));
+    const bottom = Math.min(height - 1, Math.floor(Math.max(ay, by, cy)));
+    if (left > right || top > bottom) return;
     const du = (by - cy) / area, dv = (cy - ay) / area;
     for (let y = top; y <= bottom; y++) {
       let u = du * (left - cx) + (cx - bx) * (y - cy) / area;
@@ -74,6 +76,18 @@ export function renderer(canvas) {
         pixels[index] = colors[shade | 0];
       }
     }
+  }
+
+  // Descartem blocs de vegetació fora del camp de visió abans de projectar-ne les cares.
+  function visible(x, y, z, radius) {
+    const forward = camera.z - z;
+    const up = y - camera.y;
+    const distance = forward * cosine - up * sine;
+    if (distance + radius < 0.2) return false;
+    const horizontal = width / (2 * focal);
+    const vertical = height / (2 * focal);
+    return Math.abs(x - camera.x) <= distance * horizontal + radius * Math.sqrt(1 + horizontal ** 2)
+      && Math.abs(forward * sine + up * cosine) <= distance * vertical + radius * Math.sqrt(1 + vertical ** 2);
   }
 
   function draw(faces, faded = false) {
@@ -120,5 +134,5 @@ export function renderer(canvas) {
 
   function isSky(x,y) { return depth[y * width + x] === 0; }
 
-  return { clear, isSky, begin, project, draw, present, ctx, capture, restore };
+  return { visible, clear, isSky, begin, project, draw, present, ctx, capture, restore };
 }

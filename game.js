@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { COLORS, CROPS, GOAL, SPAWNS, canWalk, makeFarm, nearestCrop } from './farm.js';
+import { COLORS, CROPS, GOAL, LIMIT, LOOP, SPAWNS, canWalk, makeFarm, nearestCrop } from './farm.js';
 
 export const ROUND_PAUSE = 2800;
 const POINTS = 5;
@@ -50,24 +50,31 @@ function startRound(room) {
   room.items = [];
   room.targets = Object.keys(CROPS);
 
-  // Barregem els cultius abans de triar els tres de la ronda.
+  // Cada tres rondes afegim un tipus de cultiu fins a demanar-los tots.
+  const required = Math.min(room.targets.length, 4 + Math.floor((room.round - 1) / 3));
   for (let i = room.targets.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [room.targets[i], room.targets[j]] = [room.targets[j], room.targets[i]];
   }
-  room.targets = room.targets.slice(0, 3);
+  room.targets = room.targets.slice(0, required);
 
   // Cada quadrant conté una còpia de cada cultiu. Cada jugador té la seva cistella.
   for (const [signX, signZ] of SPAWNS) {
-    const candidates = [];
-    for (let x = 5; x <= 20; x += 2) {
-      for (let z = 5; z <= 20; z += 2) {
+    const inner = [];
+    const outer = [];
+    for (let x = 5; x <= LIMIT - 2; x += 3) {
+      for (let z = 5; z <= LIMIT - 2; z += 3) {
         const px = x * Math.sign(signX);
         const pz = z * Math.sign(signZ);
-        if (canWalk(room.farm, px, pz, 1.2)) candidates.push({ x: px, z: pz });
+        if (!canWalk(room.farm, px, pz, 1.2)) continue;
+        const zone = Math.max(x, z) < LOOP ? inner : outer;
+        zone.push({ x: px, z: pz });
       }
     }
-    for (const type of room.targets) {
+    // Repartim cada tipus entre zones properes i llunyanes en quadrants alterns.
+    const offset = signX * signZ > 0 ? 0 : 1;
+    for (const [i, type] of room.targets.entries()) {
+      const candidates = (i + offset) % 2 === 0 ? inner : outer;
       const index = Math.floor(Math.random() * candidates.length);
       const [position] = candidates.splice(index, 1);
       room.items.push({ type, ...position });
