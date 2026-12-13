@@ -251,3 +251,28 @@ body.in-game #account, .top:has(#room-actions:not([hidden])) #account { display:
 @media (min-width: 720px) and (max-height: 760px) {
   #account { font-size: .82rem; }
 }
+
+body.voting { background: radial-gradient(ellipse at 50% 30%,#4c3262,#19132e 75%); }
+body.voting #farm, body.voting::after { display: none; }
+body.voting .top { position: relative; }
+#voting { width: min(940px,94vw); margin: 5vh auto 20px; text-align: center; }
+#vote-title { color: #ffdfa1; text-shadow: 3px 4px #8e365f; font-size: clamp(2rem,5vw,3.6rem); }
+#vote-status { color: #8effc6; font-weight: bold; }
+#vote-help { max-width: 580px; margin: 24px auto; line-height: 1.5; font-size: .88rem; }
+#maps { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; margin: 28px 0; }
+#maps button { display: grid; gap: 8px; min-width: 0; padding: 10px; text-align: left; color: var(--cream); }
+#maps canvas { width: 100%; image-rendering: pixelated; }
+#maps strong { font-size: 1.28rem; }
+#maps span { font-size: .88rem; color: #f1c2ed; }
+#maps small { padding: 8px; text-align: center; background: #473061; font-weight: bold; }
+#maps button:hover, #maps button[aria-pressed="true"] { border-color: #8effc6; background: #283853; }
+#maps button[aria-pressed="true"] small { background: #8effc6; color: #182238; }
+@media (max-width: 719px) {
+  #voting { margin-top: 10px; width: 91vw; }
+  #maps { grid-template-columns: 1fr; gap: 12px; margin: 15px 0; }
+  #maps button { grid-template-columns: 42% 1fr; align-items: center; gap: 4px 12px; }
+  #maps canvas { grid-row: span 3; }
+  #maps strong { font-size: 1.05rem; }
+  #maps small { padding: 5px; }
+  #vote-help { font-size: .78rem; margin-top: 14px; }
+}

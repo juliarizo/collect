@@ -1,4 +1,5 @@
-import { CROPS, COLORS, randomFrom, normalizeAvatar } from './farm.js';
+import { interior, collectible } from './interiors.js';
+import { MAPS, COLORS, randomFrom, normalizeAvatar } from './farm.js';
 import { animalModel, crop } from './models.js';
 import { landscape } from './landscape.js';
 import { renderer } from './render.js';
@@ -13,11 +14,29 @@ export function drawPortrait(canvas, avatar, angle) {
   screen.present();
 }
 
+export function mapPreview(canvas, map) {
+  const screen = renderer(canvas);
+  const world = map === 'farm' ? landscape(2010,true) : interior(map,2010);
+  const view = map === 'farm'
+    ? { x:1.5, y:2.8, z:5, pitch:0.14, zoom:1.18 }
+    : { x:8, y:5.8, z:1, pitch:0.43, zoom:0.87 };
+  screen.begin(view,240,138);
+  screen.draw(world.ground);
+  for (const prop of [...world.grass,...world.scenery]) {
+    if (screen.visible(prop.x,2,prop.z,7)) screen.draw(prop.faces);
+  }
+  const faces = [];
+  if (map === 'farm') crop(faces,'pumpkin',2.6,0.8,0.12);
+  else collectible(faces,map === 'library' ? 'green' : 'cake',8,-4,0.28);
+  screen.draw(faces);
+  screen.present();
+}
+
 export function cropIcon(type) {
   const canvas = document.createElement('canvas');
   const icon = renderer(canvas);
   const faces = [];
-  crop(faces,type,0,0,0);
+  collectible(faces,type,0,0,0);
   icon.begin({ x:0, y:1.14, z:3, pitch:0.2, zoom:2.32 },28,28);
   icon.clear('#483060');
   icon.draw(faces);
@@ -77,11 +96,13 @@ export function createScene(canvas, getGame) {
     lastFrame = time;
     const { state,id,avatar } = getGame();
     const viewer = state?.players.find(player=>player.id===id);
+    if (state?.phase === 'voting') return;
     const preview = !viewer || state.phase === 'lobby';
+    const map = preview ? 'farm' : state.map;
     const seed = preview ? 2010 : state.seed;
-    const key = seed+'-'+preview;
+    const key = map+'-'+seed+'-'+preview;
     if (key !== lastWorld) {
-      world = landscape(seed,preview);
+      world = map === 'farm' ? landscape(seed,preview) : interior(map,seed);
       lastWorld = key;
     }
     const round = key+'-'+state?.round;
@@ -127,9 +148,9 @@ export function createScene(canvas, getGame) {
         if (!screen.visible(prop.x,3,prop.z,7)) continue;
         let faded = false;
         if (!preview) {
-          const barn = prop.x === world.house.x && prop.z === world.house.z;
+          const barn = world.house && prop.x === world.house.x && prop.z === world.house.z;
           const behind = prop.z-focus.z;
-          faded = Math.abs(prop.x-focus.x) < (barn ? 4.6 : 1.6) && behind > 0 && behind < (barn ? 9 : 4.6);
+          faded = Math.abs(prop.x-focus.x) < (prop.w ? prop.w/2+0.6 : barn ? 4.6 : 1.6) && behind > 0 && behind < (barn ? 9 : 4.6);
         }
         screen.draw(prop.faces, faded);
       }
@@ -150,7 +171,7 @@ export function createScene(canvas, getGame) {
         if (viewer.collected.includes(item.type)) continue;
         if (!screen.visible(item.x,1,item.z,3)) continue;
         available.push(item);
-        crop(faces,item.type,item.x,item.z,0.27+Math.sin(time/330+item.x)*0.14);
+        collectible(faces,item.type,item.x,item.z,0.27+Math.sin(time/330+item.x)*0.14);
       }
       for (const player of actors) {
         animalModel(faces,player.x,player.z,player.color,time,player.moving,player.angle,player.avatar ?? normalizeAvatar());
@@ -182,7 +203,7 @@ export function createScene(canvas, getGame) {
         ctx.fillRect(u-3,v+offset,7,2);
         ctx.fillRect(u-1,v+2+offset,3,2);
         if (Math.hypot(item.x-focus.x,item.z-focus.z)<3.2) {
-          label(item.x,2.6,item.z,CROPS[item.type].name,false);
+          label(item.x,2.6,item.z,MAPS[map].items[item.type].name,false);
         }
       }
       for (const player of actors) {

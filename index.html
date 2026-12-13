@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171027">
-  <title>Collect · Cursa a la granja</title>
+  <title>Collect · Cursa de recol·lecció</title>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/client.js"></script>
 </head>
 <body>
-  <canvas id="farm" aria-label="Granja 3D al capvespre"></canvas>
+  <canvas id="farm" aria-label="Mapa 3D de Collect"></canvas>
   <header class="top">
     <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><span>COLLECT</span></div>
     <div id="timer" role="timer" aria-label="Temps restant de la ronda" hidden></div>
@@ -29,7 +29,7 @@
   <main>
     <section id="welcome" class="intro" aria-labelledby="title">
       <h1 id="title" aria-label="Collect"><canvas width="88" height="21" id="logo" aria-hidden="true"></canvas></h1>
-      <div class="eyebrow">Cursa a la granja</div>
+      <div class="eyebrow">Cursa de recol·lecció</div>
       <p>Omple la cistella abans que la resta.<br>La primera persona a 50 punts guanya!</p>
       <button type="button" id="customize" class="secondary">Personalitza el personatge <span aria-hidden="true">✦</span></button>
       <form id="entry" class="card entry">
@@ -54,9 +54,16 @@
       <div class="card">
         <div class="label-row"><h2>Jugadors</h2><span id="player-count"></span></div>
         <ul id="roster" class="roster"></ul>
-        <button id="start" type="button" class="primary">Comença la partida <span aria-hidden="true">→</span></button>
+        <button id="start" type="button" class="primary">Vota el mapa <span aria-hidden="true">→</span></button>
         <p id="lobby-hint" class="hint" aria-live="polite"></p>
       </div>
+    </section>
+
+    <section id="voting" hidden aria-labelledby="vote-title">
+      <h1 id="vote-title">Vota el mapa</h1>
+      <p id="vote-status" role="status"></p>
+      <div id="maps"></div>
+      <p id="vote-help"></p>
     </section>
 
     <section id="hud" aria-label="Partida" hidden>

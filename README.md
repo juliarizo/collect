@@ -1,17 +1,23 @@
-# Collect · Cursa a la granja
+# Collect · Cursa de recol·lecció
 
-Joc web de recol·lecció per a **2–4 jugadors**, amb una granja 3D al capvespre, animals personalitzables i una càmera que segueix el jugador. Cada sala genera la seva granja i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
+Joc web de recol·lecció per a **2–4 jugadors**, amb tres escenaris 3D, animals personalitzables i una càmera que segueix el jugador. Cada sala vota l’escenari i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
 
 ## Com jugar
 
 1. Amb Node.js 20 o posterior, executa `npm start` des de la carpeta del projecte. No cal instal·lar paquets.
 2. Obre [http://localhost:3000](http://localhost:3000), escriu el teu nom i prem **Crea una sala**.
 3. Comparteix el codi de la part superior. Els altres jugadors han d’obrir el mateix servidor i introduir el codi. Per provar-ho al mateix ordinador, obre una pestanya nova per a cada jugador.
-4. Quan sigueu entre 2 i 4, l’amfitrió pot començar. Mou-te amb **WASD** o les **fletxes** i prem **E** a prop d’un objecte. En pantalles tàctils hi ha fletxes i un botó **Recull**.
+4. Quan sigueu entre 2 i 4, l’amfitrió prem **Vota el mapa**. Teniu 15 segons per votar. La partida comença quan tothom ha votat o s’esgota el temps. Mou-te amb **WASD** o les **fletxes** i prem **E** a prop d’un objecte. En pantalles tàctils hi ha fletxes i un botó **Recull**.
 5. Cada ronda dura com a màxim **20 segons**. El comptador es torna rosa quan en queden 5. Si s’esgota el temps, la ronda acaba sense punts i la següent comença automàticament.
 6. La cistella demana **4 tipus** d’objectes a les rondes 1–3, **5 tipus** a les rondes 4–6 i **6 tipus** a partir de la ronda 7. La primera persona a recollir-ne un de cada guanya **5 punts**. Qui arribi primer a **50 punts** guanya la partida.
 
-El mapa de 72 × 72 unitats té un camí perimetral que connecta els quatre quadrants. Busca cultius tant a la zona central com als camps exteriors.
+## Votació i mapes
+
+Pots canviar el vot mentre la votació estigui oberta. Guanya el mapa més votat. En cas d’empat es tria a l’atzar entre els empatats. Si ningú vota, entren tots tres al sorteig. El mapa es manté fins al final de la partida i es torna a votar a la revenja.
+
+- **Granja** — recull productes de l’hort i gira-sols.
+- **Biblioteca** — busca llibres dels colors indicats entre prestatgeries i taules de lectura.
+- **Fleca** — busca dònuts, pastissos, galetes, magdalenes, flams i macarons entre forns i taulells.
 
 Cada jugador porta la seva cistella i pot recollir el mateix tipus d’objecte que els altres. Entre rondes, les cistelles es buiden i la granja rep un nou conjunt d’objectes.
 
@@ -21,7 +27,7 @@ Al menú principal, prem **Personalitza el personatge**. Tria un gat, un gos, un
 
 ## Mode de prova
 
-Prem **Prova en solitari** per començar directament una partida privada. Pots escriure el teu nom o deixar el camp buit. El mapa, els controls i les regles de puntuació són els mateixos que al multijugador.
+Prem **Prova en solitari** i selecciona un mapa sense límit de temps per començar una partida privada. Pots escriure el teu nom o deixar el camp buit. El mapa, els controls i les regles de puntuació són els mateixos que al multijugador.
 
 ## Comptes amb Firebase Authentication
 

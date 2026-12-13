@@ -2,8 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fromHex, toHex } from './color.js';
 import { renderer } from './render.js';
-import { addPlayer, collectCrop, createRoom, removePlayer, ROUND_PAUSE, snapshot, startGame, tick } from './game.js';
-import { canWalk, LIMIT, LOOP } from './farm.js';
+import { addPlayer, collectCrop, createRoom, removePlayer, ROUND_PAUSE, snapshot, beginVote, castVote, tick } from './game.js';
+import { canWalk, LIMIT, LOOP, MAPS } from './farm.js';
+
+function startGame(room, host, now = Date.now()) {
+  if (!beginVote(room, host, now)) return false;
+  for (const player of room.players) castVote(room, player, 'farm', now);
+  return room.phase === 'playing';
+}
 
 test('només l’amfitrió pot començar i la sala admet de dos a quatre jugadors', () => {
   const room = createRoom('PROVA', 42);
@@ -39,7 +45,7 @@ test('la ronda puntua una sola vegada i la partida acaba quan algú arriba a 50 
       assert.equal(copies.filter(item => Math.max(Math.abs(item.x), Math.abs(item.z)) >= LOOP).length, 2);
     }
     assert.ok(room.items.every(item => Math.abs(item.x) <= LIMIT && Math.abs(item.z) <= LIMIT
-      && canWalk(room.farm, item.x, item.z)));
+      && canWalk(room.layout, item.x, item.z)));
     collectCrop(room, host, now);
     assert.equal(host.collected.length, 0);
 
@@ -192,4 +198,73 @@ test('la roda de color conserva els tons, grisos i valors extrems', () => {
   assert.equal(toHex(0, 1, 255), '#ff0000');
   assert.equal(toHex(2 * Math.PI / 3, 1, 255), '#00ff00');
   assert.equal(toHex(-2 * Math.PI / 3, 1, 255), '#0000ff');
+});
+
+test('cada jugador pot canviar el vot fins que tothom hagi votat', () => {
+  const room = createRoom('VOT', 7);
+  const host = addPlayer(room, 'Pau');
+  const second = addPlayer(room, 'Ada');
+  const third = addPlayer(room, 'Jan');
+  assert.equal(beginVote(room, second, 0), false);
+  assert.equal(beginVote(room, host, 0), true);
+  assert.equal(castVote(room, second, 'constructor', 10), false);
+  castVote(room, host, 'farm', 20);
+  castVote(room, second, 'bakery', 30);
+  castVote(room, host, 'library', 40);
+  assert.equal(snapshot(room, 40).players[0].vote, 'library');
+  assert.equal(room.phase, 'voting');
+  castVote(room, third, 'library', 50);
+  assert.equal(room.map, 'library');
+  assert.equal(room.phase, 'playing');
+  assert.equal(snapshot(room, 50).secondsLeft, 20);
+  assert.equal(castVote(room, second, 'farm', 55), false);
+});
+
+test('en cas d’empat només se sortegen els mapes més votats', () => {
+  const room = createRoom('VOT', 13);
+  const players = ['A','B','C'].map(name => addPlayer(room, name));
+  beginVote(room, players[0], 0);
+  castVote(room, players[0], 'bakery', 100);
+  castVote(room, players[1], 'library', 500);
+  tick(room, 0.05, 14999);
+  assert.equal(room.phase, 'voting');
+  tick(room, 0.05, 15000);
+  assert.ok(['library', 'bakery'].includes(room.map));
+  assert.equal(room.phase, 'playing');
+});
+
+test('si només queda una persona durant la votació es torna a la sala', () => {
+  const room = createRoom('VOT', 13);
+  const host = addPlayer(room, 'Jan');
+  const guest = addPlayer(room, 'Ada');
+  beginVote(room, host, 0);
+  castVote(room, host, 'farm', 100);
+  removePlayer(room, host);
+  assert.equal(room.phase, 'lobby');
+  assert.equal(room.host, guest.id);
+});
+
+test('en solitari es pot triar qualsevol mapa i es conserva durant les rondes', () => {
+  for (const map of Object.keys(MAPS)) {
+    const room = createRoom('SOLO', 42, true);
+    const player = addPlayer(room, 'Ada');
+    beginVote(room, player, 0);
+    tick(room, 0.05, 30000);
+    assert.equal(room.phase, 'voting');
+    castVote(room, player, map, 31000);
+    for (let round = 1; round <= 7; round++) {
+      assert.equal(snapshot(room).map, map);
+      assert.ok(room.items.every(item => Object.hasOwn(MAPS[map].items, item.type)
+        && canWalk(room.layout, item.x, item.z)));
+      const now = room.deadline - 1;
+      for (const type of room.targets) {
+        const item = room.items.find(entry => entry.type === type);
+        player.x = item.x;
+        player.z = item.z;
+        collectCrop(room, player, now);
+      }
+      assert.equal(player.score, round * 5);
+      tick(room, 0.05, now + ROUND_PAUSE);
+    }
+  }
 });

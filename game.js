@@ -1,13 +1,14 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { COLORS, CROPS, GOAL, LIMIT, LOOP, SPAWNS, canWalk, makeFarm, nearestCrop, normalizeAvatar } from './farm.js';
+import { COLORS, MAPS, GOAL, LIMIT, LOOP, SPAWNS, canWalk, makeLayout, nearestCrop, normalizeAvatar } from './farm.js';
 
 export const ROUND_PAUSE = 2800;
+const VOTE_DURATION = 15_000;
 const ROUND_DURATION = 20_000;
 const POINTS = 5;
 const SPEED = 8.5;
 
 export function createRoom(code, seed = randomBytes(4).readUInt32LE(), solo = false) {
-  return { code, seed, solo, farm: makeFarm(seed), players: [], phase: 'lobby', round: 0,
+  return { code, seed, solo, layout: null, map: null, players: [], phase: 'lobby', round: 0,
     targets: [], items: [], winner: null, deadline: 0, nextRound: 0, host: null };
 }
 
@@ -16,7 +17,7 @@ export function addPlayer(room, name, avatar) {
   const slot = COLORS.findIndex((color) => !room.players.some(player => player.color === color));
   if (slot < 0 || room.phase !== 'lobby') return null;
   const [x, z] = SPAWNS[slot];
-  const player = { id: randomUUID(), token: randomUUID(), name, slot, color: COLORS[slot], avatar: normalizeAvatar(avatar),
+  const player = { id: randomUUID(), token: randomUUID(), name, slot, vote: null, color: COLORS[slot], avatar: normalizeAvatar(avatar),
     x, z, score: 0, collected: [], dx: 0, dz: 0, lastInput: 0 };
   room.players.push(player);
   room.host ??= player.id;
@@ -26,23 +27,58 @@ export function addPlayer(room, name, avatar) {
 export function removePlayer(room, player) {
   room.players = room.players.filter(member => member !== player);
   if (room.host === player.id) room.host = room.players[0]?.id ?? null;
-  if (room.players.length < 2 && ['playing', 'between'].includes(room.phase)) {
+  if (room.players.length < 2 && ['voting', 'playing', 'between'].includes(room.phase)) {
     room.phase = 'lobby';
     room.round = 0;
     room.deadline = 0;
     room.items = [];
     room.targets = [];
     room.winner = null;
+    room.map = null;
+    room.layout = null;
+  } else if (room.phase === 'voting' && room.players.length && room.players.every(member => member.vote)) {
+    finishVote(room, Date.now());
   }
 }
 
-export function startGame(room, player, now = Date.now()) {
+export function beginVote(room, player, now = Date.now()) {
   const minimumPlayers = room.solo ? 1 : 2;
   if (room.host !== player.id || room.players.length < minimumPlayers || !['lobby', 'finished'].includes(room.phase)) return false;
   room.round = 0;
-  for (const member of room.players) member.score = 0;
-  startRound(room, now);
+  room.phase = 'voting';
+  room.map = null;
+  room.winner = null;
+  room.deadline = room.solo ? 0 : now + VOTE_DURATION;
+  room.targets = [];
+  room.items = [];
+  for (const member of room.players) {
+    member.vote = null;
+    member.score = 0;
+    member.collected = [];
+  }
   return true;
+}
+
+export function castVote(room, player, map, now = Date.now()) {
+  if (room.phase !== 'voting' || !room.players.includes(player)) return false;
+  if (!room.solo && now >= room.deadline) {
+    finishVote(room, now);
+    return false;
+  }
+  if (typeof map !== 'string' || !Object.hasOwn(MAPS, map)) return false;
+  player.vote = map;
+  if (room.players.every(member => member.vote)) finishVote(room, now);
+  return true;
+}
+
+function finishVote(room, now) {
+  const maps = Object.keys(MAPS);
+  const totals = maps.map(map => room.players.filter(player => player.vote === map).length);
+  const maximum = Math.max(...totals);
+  const tied = maps.filter((map, index) => totals[index] === maximum);
+  room.map = tied[Math.floor(Math.random() * tied.length)];
+  room.layout = makeLayout(room.map, room.seed);
+  startRound(room, now);
 }
 
 function startRound(room, now) {
@@ -51,9 +87,9 @@ function startRound(room, now) {
   room.round++;
   room.winner = null;
   room.items = [];
-  room.targets = Object.keys(CROPS);
+  room.targets = Object.keys(MAPS[room.map].items);
 
-  // Cada tres rondes afegim un tipus de cultiu fins a demanar-los tots.
+  // Cada tres rondes afegim un tipus d’objecte fins a demanar-los tots.
   const required = Math.min(room.targets.length, 4 + Math.floor((room.round - 1) / 3));
   for (let i = room.targets.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -61,7 +97,7 @@ function startRound(room, now) {
   }
   room.targets = room.targets.slice(0, required);
 
-  // Cada quadrant conté una còpia de cada cultiu. Cada jugador té la seva cistella.
+  // Cada quadrant conté una còpia de cada objecte. Cada jugador té la seva cistella.
   for (const [signX, signZ] of SPAWNS) {
     const inner = [];
     const outer = [];
@@ -69,7 +105,7 @@ function startRound(room, now) {
       for (let z = 5; z <= LIMIT - 2; z += 3) {
         const px = x * Math.sign(signX);
         const pz = z * Math.sign(signZ);
-        if (!canWalk(room.farm, px, pz, 1.2)) continue;
+        if (!canWalk(room.layout, px, pz, 1.2)) continue;
         const zone = Math.max(x, z) < LOOP ? inner : outer;
         zone.push({ x: px, z: pz });
       }
@@ -115,6 +151,7 @@ export function collectCrop(room, player, now = Date.now()) {
 }
 
 export function tick(room, seconds, now) {
+  if (room.phase === 'voting' && !room.solo && now >= room.deadline) finishVote(room, now);
   if (room.phase === 'between' && now >= room.nextRound) startRound(room, now);
   if (!roundActive(room, now)) return;
 
@@ -124,14 +161,14 @@ export function tick(room, seconds, now) {
     const step = SPEED * seconds / Math.max(1, length);
     const x = player.x + player.dx * step;
     const z = player.z + player.dz * step;
-    if (canWalk(room.farm, x, player.z)) player.x = x;
-    if (canWalk(room.farm, player.x, z)) player.z = z;
+    if (canWalk(room.layout, x, player.z)) player.x = x;
+    if (canWalk(room.layout, player.x, z)) player.z = z;
   }
 }
 
 export function snapshot(room, now = Date.now()) {
   const { code, seed, solo, host, phase, round, targets, items, winner } = room;
-  const players = room.players.map(({ id, name, color, avatar, x, z, score, collected }) => ({ id, name, color, avatar, x, z, score, collected }));
-  const secondsLeft = phase === 'playing' ? Math.max(0, Math.ceil((room.deadline - now) / 1000)) : 0;
-  return { code, seed, solo, host, phase, round, targets, items, winner, players, secondsLeft };
+  const players = room.players.map(({ id, name, color, avatar, x, z, score, collected, vote }) => ({ id, name, color, avatar, x, z, score, collected, vote }));
+  const secondsLeft = phase === 'playing' || phase === 'voting' ? Math.max(0, Math.ceil((room.deadline - now) / 1000)) : 0;
+  return { code, seed, solo, host, phase, round, targets, items, winner, players, secondsLeft, map: room.map };
 }

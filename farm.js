@@ -34,6 +34,27 @@ export const CROPS = {
   flower: { name: 'Gira-sol' },
 };
 
+export const BOOKS = {
+  red: { name: 'Vermell', color: '#ff4148' },
+  blue: { name: 'Blau', color: '#4383ff' },
+  green: { name: 'Verd', color: '#46ed88' },
+  yellow: { name: 'Groc', color: '#ffe235' },
+  purple: { name: 'Lila', color: '#b077ff' },
+  pink: { name: 'Rosa', color: '#ff80c4' },
+};
+
+export const SWEETS = {
+  donut: { name: 'Dònut' }, cake: { name: 'Pastís' },
+  cookie: { name: 'Galeta' }, cupcake: { name: 'Magdalena' },
+  flan: { name: 'Flam' }, macaron: { name: 'Macaró' },
+};
+
+export const MAPS = {
+  farm: { name: 'Granja', goal: 'Collita', items: CROPS },
+  library: { name: 'Biblioteca', goal: 'Llibres de colors', items: BOOKS },
+  bakery: { name: 'Fleca', goal: 'Postres', items: SWEETS },
+};
+
 export const SPAWNS = [[-3, -3], [3, 3], [3, -3], [-3, 3]];
 
 export function randomFrom(seed) {
@@ -69,9 +90,31 @@ export function makeFarm(seed) {
   return { barn, pond, fields, trees };
 }
 
+// La geometria dels mobles és compartida pel servidor i la vista 3D.
+export function makeLayout(map, seed) {
+  if (map === 'farm') return makeFarm(seed);
+  const random = randomFrom(seed);
+  const furniture = [];
+  for (const [sx, sz] of SPAWNS) {
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) {
+        const x = Math.sign(sx) * (8 + i * 11 + Math.floor(random() * 3) - 1);
+        const z = Math.sign(sz) * (8 + j * 11 + Math.floor(random() * 3) - 1);
+        const kind = map === 'library'
+          ? ((i + j) % 3 === 1 ? 'desk' : 'shelf')
+          : ['counter', 'oven', 'table'][(i + 2*j) % 3];
+        const [w,d] = { shelf:[7,1.5], desk:[4,2.4], counter:[6,2], oven:[3.6,3], table:[3,3] }[kind];
+        furniture.push({ kind, x, z, w, d });
+      }
+    }
+  }
+  return { furniture };
+}
+
 export function canWalk(farm, x, z, margin = 0.4) {
   if (Math.abs(x) > LIMIT || Math.abs(z) > LIMIT) return false;
   const inside = area => Math.abs(x - area.x) < area.w / 2 + margin && Math.abs(z - area.z) < area.d / 2 + margin;
+  if (farm.furniture) return !farm.furniture.some(inside);
   return !inside(farm.barn) && !inside(farm.pond)
     && !farm.trees.some(tree => Math.hypot(x - tree.x, z - tree.z) < tree.size * 0.48 + margin);
 }

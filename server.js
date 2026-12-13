@@ -2,14 +2,14 @@ import { webConfig, playerIdentity } from './firebase.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { randomInt } from 'node:crypto';
-import { addPlayer, collectCrop, createRoom, removePlayer, snapshot, startGame, tick } from './game.js';
+import { addPlayer, collectCrop, createRoom, removePlayer, snapshot, beginVote, castVote, tick } from './game.js';
 
 const firebase = webConfig(process.env);
 const assets = new Map();
 for (const [file, type] of Object.entries({
   'index.html': 'text/html', 'style.css': 'text/css', 'client.js': 'text/javascript',
   'render.js': 'text/javascript', 'models.js': 'text/javascript', 'landscape.js': 'text/javascript',
-  'auth.js': 'text/javascript', 'color.js': 'text/javascript', 'scene.js': 'text/javascript', 'farm.js': 'text/javascript',
+  'auth.js': 'text/javascript', 'color.js': 'text/javascript', 'interiors.js': 'text/javascript', 'scene.js': 'text/javascript', 'farm.js': 'text/javascript',
 })) {
   const content = await readFile(new URL(file, import.meta.url));
   assets.set(file === 'index.html' ? '/' : `/${file}`, { content, type });
@@ -119,7 +119,7 @@ const server = createServer(async (request, response) => {
     if (!player) return send(response, 409, { error: room.phase === 'lobby' ? 'La sala és plena.' : 'La partida ja ha començat.' });
     player.expires = Date.now() + expiry;
     player.sequence = 0;
-    if (solo) startGame(room, player);
+    if (solo) beginVote(room, player);
     broadcast(room);
     return send(response, 200, { code: room.code, id: player.id, token: player.token });
   }
@@ -129,7 +129,10 @@ const server = createServer(async (request, response) => {
   if (!player) return send(response, 404, { error: 'La teva plaça a la sala ha caducat.' });
 
   if (data.action === 'start') {
-    if (!startGame(room, player)) return send(response, 409, { error: 'Calen dos jugadors i que l’amfitrió iniciï la partida.' });
+    if (!beginVote(room, player)) return send(response, 409, { error: 'Calen dos jugadors i que l’amfitrió iniciï la partida.' });
+    broadcast(room);
+  } else if (data.action === 'vote') {
+    if (!castVote(room, player, data.map)) return send(response, 409, { error: 'El vot no és vàlid o la votació ha acabat.' });
     broadcast(room);
   } else if (data.action === 'move') {
     if (room.phase === 'playing' && data.round === room.round && Number.isSafeInteger(data.sequence) && data.sequence > player.sequence) {
@@ -160,7 +163,8 @@ setInterval(() => {
     }
     const previousPhase = room.phase;
     tick(room, Math.min(0.1, (now - lastTick) / 1000), now);
-    if (previousPhase !== room.phase || (room.phase === 'playing' && frame % 2 === 0) || frame % 200 === 0) broadcast(room);
+    const updateClock = room.phase === 'voting' && !room.solo && frame % 10 === 0;
+    if (previousPhase !== room.phase || updateClock || (room.phase === 'playing' && frame % 2 === 0) || frame % 200 === 0) broadcast(room);
   }
   lastTick = now;
 }, 50).unref();

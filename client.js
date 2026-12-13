@@ -1,7 +1,7 @@
 import { startAccounts, accountToken } from './auth.js';
 import { colorWheel } from './color.js';
-import { ANIMALS, ACCESSORIES, OUTFITS, CROPS, nearestCrop, normalizeAvatar } from './farm.js';
-import { createScene, cropIcon, drawPortrait } from './scene.js';
+import { ANIMALS, ACCESSORIES, OUTFITS, MAPS, nearestCrop, normalizeAvatar } from './farm.js';
+import { createScene, cropIcon, drawPortrait, mapPreview } from './scene.js';
 
 const byId = id => document.getElementById(id);
 const entry = byId('entry');
@@ -48,18 +48,56 @@ function playerList(element, players, withScores) {
   }));
 }
 
+function renderVote(me) {
+  const list = byId('maps');
+  if (!list.childElementCount) {
+    for (const [map, info] of Object.entries(MAPS)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'card';
+      button.dataset.map = map;
+      const picture = document.createElement('canvas');
+      picture.setAttribute('aria-hidden','true');
+      const title = document.createElement('strong');
+      title.textContent = info.name;
+      const goal = document.createElement('span');
+      goal.textContent = info.goal;
+      const votes = document.createElement('small');
+      button.append(picture,title,goal,votes);
+      button.onclick = () => action('vote', { map }).catch(error => notice(error.message));
+      list.append(button);
+      mapPreview(picture,map);
+    }
+  }
+  for (const button of list.children) {
+    const map = button.dataset.map;
+    const count = state.players.filter(player => player.vote === map).length;
+    button.setAttribute('aria-pressed',String(me.vote === map));
+    button.querySelector('small').textContent = state.solo ? 'Juga aquí ▶' :
+      (me.vote === map ? '✓ ' : '') + count + (count === 1 ? ' vot' : ' vots');
+  }
+  byId('vote-title').textContent = state.solo ? 'Tria el mapa' : 'Vota el mapa';
+  const total = state.players.filter(player => player.vote).length;
+  byId('vote-status').textContent = state.solo ? 'Mode de prova' : total + ' de ' + state.players.length + ' han votat';
+  byId('vote-help').textContent = state.solo ? 'Selecciona un escenari per començar.' :
+    'Pots canviar el vot fins que tothom voti o s’acabi el temps. En cas d’empat, es farà un sorteig.';
+}
+
 function render() {
   const lobby = state?.phase === 'lobby';
-  const game = Boolean(state && !lobby);
+  const voting = state?.phase === 'voting';
+  const game = Boolean(state && !lobby && !voting);
+  byId('voting').hidden = !voting;
+  document.body.classList.toggle('voting', voting);
   byId('welcome').hidden = Boolean(state);
   byId('lobby').hidden = !lobby;
   byId('hud').hidden = !game;
   byId('room-actions').hidden = !state;
-  byId('copy').hidden = Boolean(state?.solo);
+  byId('copy').hidden = voting || Boolean(state?.solo);
   byId('solo-badge').hidden = !state?.solo;
   document.body.classList.toggle('in-game', game);
   const timer = byId('timer');
-  timer.hidden = state?.phase !== 'playing' && !(state?.phase === 'between' && !state.winner);
+  timer.hidden = !(voting && !state.solo) && state?.phase !== 'playing' && !(state?.phase === 'between' && !state.winner);
   if (!timer.hidden) {
     const time = '00:' + String(state.secondsLeft).padStart(2, '0');
     if (timer.textContent !== time) timer.textContent = time;
@@ -72,27 +110,32 @@ function render() {
   const target = me && state.phase === 'playing' && nearestCrop(state.items, me.collected, me.x, me.z);
   byId('pickup').hidden = !target;
   if (target) {
-    const label = `${CROPS[target.type].name} · Recull amb E`;
-    const mobileLabel = `${CROPS[target.type].name} a l’abast`;
+    const label = `${MAPS[state.map].items[target.type].name} · Recull amb E`;
+    const mobileLabel = `${MAPS[state.map].items[target.type].name} a l’abast`;
     byId('pickup').textContent = matchMedia('(pointer: coarse)').matches ? mobileLabel : label;
   }
 
   // Les posicions canvien sovint. Només reconstruïm les llistes quan en canvia el contingut.
-  const nextUi = JSON.stringify([state.code, state.host, state.phase, state.round, state.targets, state.winner,
-    state.players.map(({ id, name, score, collected }) => [id, name, score, collected])]);
+  const nextUi = JSON.stringify([state.code, state.host, state.map, state.phase, state.round, state.targets, state.winner,
+    state.players.map(({ id, name, score, collected, vote }) => [id, name, score, collected, vote])]);
   if (nextUi === uiKey) return;
   uiKey = nextUi;
   byId('copy').textContent = state.code;
+  if (voting) {
+    renderVote(me);
+    return;
+  }
   if (lobby) {
     byId('player-count').textContent = `${state.players.length} / 4`;
     playerList(byId('roster'), state.players, false);
     byId('start').hidden = !host;
     byId('start').disabled = state.players.length < 2;
     byId('lobby-hint').textContent = state.players.length < 2 ? 'Calen almenys dos jugadors.'
-      : host ? '' : 'L’amfitrió iniciarà la partida.';
+      : host ? '' : 'L’amfitrió obrirà la votació.';
     return;
   }
 
+  byId('basket-title').textContent = MAPS[state.map].goal;
   byId('round').textContent = `Ronda ${state.round} · ${me.collected.length}/${state.targets.length}`;
   byId('targets').replaceChildren(...state.targets.map(type => {
     const item = document.createElement('li');
@@ -103,10 +146,10 @@ function render() {
     icon.setAttribute('aria-hidden', 'true');
     if (done) icon.textContent = '✓';
     else icon.append(cropIcon(type));
-    name.textContent = CROPS[type].name;
+    name.textContent = MAPS[state.map].items[type].name;
     if (done) {
       item.className = 'done';
-      item.setAttribute('aria-label', `${CROPS[type].name} recollit`);
+      item.setAttribute('aria-label', `${MAPS[state.map].items[type].name} recollit`);
     }
     item.append(icon, name);
     return item;
