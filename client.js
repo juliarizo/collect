@@ -1,5 +1,5 @@
 import { CROPS, nearestCrop } from './farm.js';
-import { createScene } from './scene.js';
+import { createScene, cropIcon } from './scene.js';
 
 const byId = id => document.getElementById(id);
 const entry = byId('entry');
@@ -63,8 +63,8 @@ function render() {
   const target = me && state.phase === 'playing' && nearestCrop(state.items, me.collected, me.x, me.z);
   byId('pickup').hidden = !target;
   if (target) {
-    const label = `${CROPS[target.type].icon} ${CROPS[target.type].name} · Recull amb E`;
-    const mobileLabel = `${CROPS[target.type].icon} ${CROPS[target.type].name} a l’abast`;
+    const label = `${CROPS[target.type].name} · Recull amb E`;
+    const mobileLabel = `${CROPS[target.type].name} a l’abast`;
     byId('pickup').textContent = matchMedia('(pointer: coarse)').matches ? mobileLabel : label;
   }
 
@@ -92,7 +92,8 @@ function render() {
     const done = me?.collected.includes(type);
     icon.className = 'icon';
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = done ? '✓' : CROPS[type].icon;
+    if (done) icon.textContent = '✓';
+    else icon.append(cropIcon(type));
     name.textContent = CROPS[type].name;
     if (done) {
       item.className = 'done';
@@ -172,9 +173,8 @@ function sendMovement() {
   const has = (letter, arrow) => movement.has(letter) || movement.has(arrow);
   const horizontal = Number(has('d', 'arrowright')) - Number(has('a', 'arrowleft'));
   const vertical = Number(has('s', 'arrowdown')) - Number(has('w', 'arrowup'));
-  // La càmera gira els eixos del mapa. Els controls segueixen la pantalla.
-  const dx = Math.sign(horizontal + vertical);
-  const dz = Math.sign(vertical - horizontal);
+  const dx = horizontal;
+  const dz = vertical;
   action('move', { dx, dz, sequence: ++sequence }).catch(() => {});
 }
 
@@ -214,4 +214,28 @@ try {
   const saved = JSON.parse(sessionStorage.getItem(sessionKey));
   if (saved && (!invitedCode || saved.code === invitedCode)) connect(saved);
 } catch { sessionStorage.removeItem(sessionKey); }
+// Logotip de set files, dibuixat píxel a píxel.
+function drawLogo() {
+  const letters = {
+    C: [15, 16, 16, 16, 16, 16, 15],
+    O: [14, 17, 17, 17, 17, 17, 14],
+    L: [16, 16, 16, 16, 16, 16, 31],
+    E: [31, 16, 16, 30, 16, 16, 31],
+    T: [31, 4, 4, 4, 4, 4, 4],
+  };
+  const ctx = byId('logo').getContext('2d');
+  for (const offset of [4, 2, 0]) {
+    [...'COLLECT'].forEach((letter, i) => {
+      letters[letter].forEach((bits, row) => {
+        ctx.fillStyle = offset === 4 ? '#2d143e' : offset === 2 ? '#b03773'
+          : ['#fffde1','#ffefaa','#ffe092','#ffca86','#ffaf83','#ff947e','#ff8093'][row];
+        for (let col = 0; col < 5; col++) {
+          if (bits & (16 >> col)) ctx.fillRect(1+i*12+col*2+Math.floor((6-row)/2),row*2+offset,3,2);
+        }
+      });
+    });
+  }
+}
+
+drawLogo();
 createScene(byId('farm'), () => ({ state, id: session?.id }));

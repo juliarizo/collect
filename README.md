@@ -1,6 +1,6 @@
 # Collect · Cursa a la granja
 
-Joc web de recol·lecció per a **2–4 jugadors**, amb una granja 3D de vista isomètrica. Cada sala genera la seva granja i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
+Joc web de recol·lecció per a **2–4 jugadors**, amb una granja 3D al capvespre, gats de colors i una càmera que segueix el jugador. Cada sala genera la seva granja i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
 
 ## Com jugar
 

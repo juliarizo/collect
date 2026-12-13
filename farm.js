@@ -1,14 +1,14 @@
 export const LIMIT = 23;
 export const REACH = 1.8;
 export const GOAL = 50;
-export const COLORS = ['#e58049', '#428e83', '#aa75bd', '#e1ae48'];
+export const COLORS = ['#fa5479', '#55ffc4', '#be8dff', '#ffc254'];
 export const CROPS = {
-  carrot: { name: 'Pastanaga', icon: '🥕' },
-  corn: { name: 'Panotxa', icon: '🌽' },
-  apple: { name: 'Poma', icon: '🍎' },
-  pumpkin: { name: 'Carabassa', icon: '🎃' },
-  berry: { name: 'Maduixa', icon: '🍓' },
-  flower: { name: 'Gira-sol', icon: '🌻' },
+  carrot: { name: 'Pastanaga' },
+  corn: { name: 'Panotxa' },
+  apple: { name: 'Poma' },
+  pumpkin: { name: 'Carabassa' },
+  berry: { name: 'Maduixa' },
+  flower: { name: 'Gira-sol' },
 };
 
 export const SPAWNS = [[-3, -3], [3, 3], [3, -3], [-3, 3]];
@@ -23,8 +23,8 @@ export function randomFrom(seed) {
 export function makeFarm(seed) {
   const random = randomFrom(seed);
   const side = random() < 0.5 ? -1 : 1;
-  const barn = { x: 13 * side, z: -13, w: 8, d: 6 };
-  const pond = { x: -14 * side, z: 12, w: 9, d: 7 };
+  const barn = { x: (11 + Math.floor(random() * 5)) * side, z: -13, w: 8, d: 6 };
+  const pond = { x: -14 * side, z: 10 + Math.floor(random() * 5), w: 9, d: 7 };
   const fields = [{ x: -13 * side, z: -13 }, { x: 13 * side, z: 13 }];
   const trees = [];
 
