@@ -3,6 +3,12 @@ import { MAPS, STATIONS, DELIVERY_RADIUS, COLORS, randomFrom, normalizeAvatar } 
 import { characterModel, crop, deliveryStation } from './models.js';
 import { landscape } from './landscape.js';
 import { renderer } from './render.js';
+import { lunarLandscape, spaceSky } from './moon.js';
+
+function buildWorld(map,seed,preview) {
+  if (map === 'moon') return lunarLandscape(seed);
+  return map === 'farm' ? landscape(seed,preview) : interior(map,seed);
+}
 
 export function drawPortrait(canvas, avatar, angle, playerColor) {
   const screen = renderer(canvas, Boolean(playerColor));
@@ -16,20 +22,27 @@ export function drawPortrait(canvas, avatar, angle, playerColor) {
 
 export function mapPreview(canvas, map) {
   const screen = renderer(canvas);
-  const world = map === 'farm' ? landscape(2010,true) : interior(map,2010);
-  const view = map === 'farm'
+  const world = buildWorld(map,2010,true);
+  const view = map === 'moon'
+    ? { x:0, y:2.1, z:-3.5, pitch:0.11, zoom:0.91 }
+    : map === 'farm'
     ? { x:1.5, y:2.8, z:5, pitch:0.14, zoom:1.18 }
     : { x:8, y:5.8, z:1, pitch:0.43, zoom:0.87 };
   screen.begin(view,240,138);
+  if (map === 'moon') screen.clear('#0d0a29');
   screen.draw(world.ground);
   for (const prop of [...world.grass,...world.scenery]) {
     if (screen.visible(prop.x,2,prop.z,7)) screen.draw(prop.faces);
   }
   const faces = [];
   if (map === 'farm') crop(faces,'pumpkin',2.6,0.8,0.12);
-  else collectible(faces,map === 'library' ? 'green' : 'cake',8,-4,0.28);
+  else if (map === 'moon') {
+    collectible(faces,'goldStar',-1.6,-7.2,0.48);
+    collectible(faces,'emerald',1.8,-7.6,0.12);
+  } else collectible(faces,map === 'library' ? 'green' : 'cake',8,-4,0.28);
   screen.draw(faces);
   screen.present();
+  if (map === 'moon') spaceSky(screen,240,138);
 }
 
 export function cropIcon(type) {
@@ -102,7 +115,7 @@ export function createScene(canvas, getGame) {
     const seed = preview ? 2010 : state.seed;
     const key = map+'-'+seed+'-'+preview;
     if (key !== lastWorld) {
-      world = map === 'farm' ? landscape(seed,preview) : interior(map,seed);
+      world = buildWorld(map,seed,preview);
       lastWorld = key;
     }
     const round = key+'-'+state?.round;
@@ -139,7 +152,7 @@ export function createScene(canvas, getGame) {
     if (preview && backgroundKey === cacheKey) {
       screen.restore(background);
     } else {
-      if (!preview) screen.clear('#251c42');
+      if (!preview) screen.clear(map === 'moon' ? '#0d0a29' : '#251c42');
       screen.draw(world.ground);
       for (const patch of world.grass) {
         if (screen.visible(patch.x,0,patch.z,4.5)) screen.draw(patch.faces);
@@ -192,6 +205,7 @@ export function createScene(canvas, getGame) {
     }
     screen.draw(faces);
     screen.present();
+    if (map === 'moon') spaceSky(screen,w,h);
     if (preview) {
       sky(time,w,h);
       glow(w*0.9,h*0.61,h*0.35,'#28b892');

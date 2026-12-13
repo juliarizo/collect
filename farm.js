@@ -68,10 +68,20 @@ export const SWEETS = {
   flan: { name: 'Flam' }, macaron: { name: 'Macaró' },
 };
 
+export const LUNAR_ITEMS = {
+  goldStar: { name: 'Estel daurat', color: '#ffce32', points: 5 },
+  iceStar: { name: 'Estel blau', color: '#58caff', points: 6 },
+  roseStar: { name: 'Estel rosa', color: '#ff669f', points: 4 },
+  emerald: { name: 'Maragda', color: '#35efab' },
+  amethyst: { name: 'Ametista', color: '#bd74ff' },
+  ruby: { name: 'Robí', color: '#ff443a' },
+};
+
 export const MAPS = {
   farm: { name: 'Granja', goal: 'Collita', station: 'Caixa de collita', items: CROPS },
   library: { name: 'Biblioteca', goal: 'Llibres de colors', station: 'Prestatgeria', items: BOOKS },
   bakery: { name: 'Fleca', goal: 'Postres', station: 'Taulell de comandes', items: SWEETS },
+  moon: { name: 'Lluna', goal: 'Estrelles i minerals', station: 'Plataforma lunar', items: LUNAR_ITEMS },
 };
 
 export const STATIONS = Object.fromEntries(Object.entries(MAPS).map(([map, info]) => {
@@ -122,6 +132,21 @@ export function makeLayout(map, seed) {
   if (map === 'farm') return { ...makeFarm(seed), stations };
   const random = randomFrom(seed);
   const furniture = [];
+  if (map === 'moon') {
+    furniture.push({ kind:'base', x:0, z:-14, w:6, d:4 });
+    for (const [sx,sz] of SPAWNS) {
+      const place = (kind,x,z,w,d) => furniture.push({
+        kind, x:Math.sign(sx)*x, z:Math.sign(sz)*z, w, d,
+      });
+      place('rock', 9+random()*3, 8+random()*3, 2.6, 2);
+      place('solar', 18, 5+random()*7, 4, 2);
+      place('rover', 6+random()*7, 19, 3, 2.4);
+      place('rock', 25+random()*6, 12+random()*5, 2.6, 2);
+      place('solar', 12+random()*5, 29, 4, 2);
+      place('rock', 26+random()*5, 26+random()*5, 2.6, 2);
+    }
+    return { furniture, stations };
+  }
   for (const [sx, sz] of SPAWNS) {
     for (let i = 0; i < 3; i++) {
       for (let j = 0; j < 3; j++) {

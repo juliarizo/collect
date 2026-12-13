@@ -1,7 +1,10 @@
+import { LUNAR_ITEMS } from './farm.js';
+import { lunarSample } from './moon.js';
 import { BOOKS, LIMIT, makeLayout, randomFrom } from './farm.js';
 import { model, crop } from './models.js';
 
 export function collectible(faces, type, x, z, lift) {
+  if (Object.hasOwn(LUNAR_ITEMS,type)) return lunarSample(faces,type,x,z,lift);
   if (Object.hasOwn(BOOKS, type)) {
     const { box } = model(faces,x,lift,z,1,-0.35);
     const cover = BOOKS[type].color;

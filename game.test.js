@@ -258,6 +258,24 @@ test('si només queda una persona durant la votació es torna a la sala', () => 
   assert.equal(room.host, guest.id);
 });
 
+test('la Lluna admet quatre jugadors i té una plataforma per a cada estel i mineral', () => {
+  const room = createRoom('MOON', 52);
+  const players = ['Ada','Jan','Ona','Pol'].map(name => addPlayer(room,name));
+  beginVote(room,players[0],0);
+  for (const player of players) castVote(room,player,'moon',100);
+  assert.equal(room.map,'moon');
+  assert.equal(room.deadline,20100);
+  assert.equal(room.layout.stations.length,6);
+  assert.ok(players.every(p => canWalk(room.layout,p.x,p.z)));
+  for (const type of ['goldStar','iceStar','roseStar','emerald','amethyst','ruby']) {
+    const station = room.layout.stations.find(s => s.type === type);
+    assert.ok(station && canWalk(room.layout,station.x,station.z));
+  }
+  for (const type of room.targets) {
+    assert.equal(room.items.filter(item => item.type === type).length,4);
+  }
+});
+
 test('en solitari es pot triar qualsevol mapa i es conserva durant les rondes', () => {
   for (const map of Object.keys(MAPS)) {
     const room = createRoom('SOLO', 42, true);

@@ -265,11 +265,14 @@ body.in-game #account, .top:has(#room-actions:not([hidden])) #account { display:
 body.voting { background: radial-gradient(ellipse at 50% 30%,#4c3262,#19132e 75%); }
 body.voting #farm, body.voting::after { display: none; }
 body.voting .top { position: relative; }
-#voting { width: min(940px,94vw); margin: 5vh auto 20px; text-align: center; }
+#voting { width: min(1120px,94vw); margin: 5vh auto 20px; text-align: center; }
 #vote-title { color: #ffdfa1; text-shadow: 3px 4px #8e365f; font-size: clamp(2rem,5vw,3.6rem); }
 #vote-status { color: #8effc6; font-weight: bold; }
 #vote-help { max-width: 580px; margin: 24px auto; line-height: 1.5; font-size: .88rem; }
-#maps { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; margin: 28px 0; }
+#maps { display: grid; grid-template-columns: repeat(4,1fr); gap: 18px; margin: 28px 0; }
+@media (min-width:720px) and (max-width:920px) {
+  #maps { grid-template-columns: repeat(2,1fr); max-width: 600px; margin: 16px auto; }
+}
 #maps button { display: grid; gap: 8px; min-width: 0; padding: 10px; text-align: left; color: var(--cream); }
 #maps canvas { width: 100%; image-rendering: pixelated; }
 #maps strong { font-size: 1.28rem; }

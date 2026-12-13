@@ -332,7 +332,13 @@ export function deliveryStation(faces, map, station, radius, active, done, itemC
       face(marker,[point(i,radius),point(i+1,radius),point(i+1,radius-0.18),point(i,radius-0.18)],35);
     }
   }
-  if (map === 'farm') {
+  if (map === 'moon') {
+    box(0,0,-1,2.2,0.22,0.92,'#373957');
+    box(0,0.22,-1,1.94,0.5,0.8,'#a4aed1');
+    box(0,0.35,-0.58,1.48,0.2,0.08,trim);
+    box(0,0.72,-1,2.2,0.11,0.92,active || done ? marker : '#45476a');
+    for (const side of [-1,1]) box(side,0.8,-1,0.14,0.36,0.3,marker);
+  } else if (map === 'farm') {
     box(0,0,-1,2.1,0.67,0.85,'#794335');
     for (const y of [0.09,0.34,0.59]) box(0,y,-0.56,2,0.18,0.08,'#db935a');
     for (const x of [-0.88,0.88]) box(x,0,-0.53,0.15,0.86,0.1,'#ffcb81');

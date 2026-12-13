@@ -2,7 +2,7 @@
 
 **[Juga a Collect](https://collect-production-ad12c399.up.railway.app/)**
 
-Joc web de recol·lecció per a **2–4 jugadors**, amb tres escenaris 3D, personatges personalitzables i una càmera que segueix el jugador. Cada sala vota l’escenari i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
+Joc web de recol·lecció per a **2–4 jugadors**, amb quatre escenaris 3D, personatges personalitzables i una càmera que segueix el jugador. Cada sala vota l’escenari i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
 
 ## Com jugar
 
@@ -13,7 +13,7 @@ Joc web de recol·lecció per a **2–4 jugadors**, amb tres escenaris 3D, perso
 5. Cada ronda dura com a màxim **20 segons**. El comptador es torna rosa quan en queden 5. Si s’esgota el temps, la ronda acaba sense punts i la següent comença automàticament.
 6. La cistella demana **4 tipus** d’objectes a les rondes 1–3, **5 tipus** a les rondes 4–6 i **6 tipus** a partir de la ronda 7. Pots tornar els objectes d’un en un o portar-ne diversos alhora. Segueix la fletxa fins al lloc de retorn indicat i prem **E** o **Guarda** dins de l’anell verd. Cada acció guarda només l’objecte corresponent. Qui guardi primer tots els objectes demanats guanya **5 punts**. Qui arribi primer a **50 punts** guanya la partida.
 
-Al centre de cada mapa hi ha sis llocs de retorn fixos. A la granja cada producte té la seva caixa, a la biblioteca cada llibre va a la prestatgeria del seu color i a la fleca cada postre té el seu taulell. A la vinyeta, la fletxa groga indica què portes i la marca verda indica què ja has guardat.
+Al centre de cada mapa hi ha sis llocs de retorn fixos. A la granja cada producte té la seva caixa, a la biblioteca cada llibre va a la prestatgeria del seu color i a la fleca cada postre té el seu taulell. A la Lluna porta cada mostra a la plataforma del centre amb el símbol corresponent. A la vinyeta, la fletxa groga indica què portes i la marca verda indica què ja has guardat.
 
 ## Monedes
 
@@ -28,6 +28,7 @@ Pots canviar el vot mentre la votació estigui oberta. Guanya el mapa més votat
 - **Granja** — recull productes de l’hort i gira-sols.
 - **Biblioteca** — busca llibres dels colors indicats entre prestatgeries i taules de lectura.
 - **Fleca** — busca dònuts, pastissos, galetes, magdalenes, flams i macarons entre forns i taulells.
+- **Lluna** — recull estels daurats, blaus i roses, maragdes, ametistes i robins entre cràters i vehicles lunars.
 
 Cada jugador porta la seva cistella i pot recollir el mateix tipus d’objecte que els altres. Entre rondes, les cistelles es buiden i el mapa rep un nou conjunt d’objectes.
 
