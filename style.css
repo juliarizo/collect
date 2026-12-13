@@ -119,3 +119,21 @@ body:not(.in-game) .brand { visibility: hidden; }
   .direction button:nth-child(2) { grid-column: 1; }
   #touch-pick { padding: 10px 16px; }
 }
+
+#timer {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #8effc6;
+  background: #201838;
+  border: 2px solid currentColor;
+  box-shadow: 3px 3px #150e27;
+  font: bold 1.35rem/1 monospace;
+  padding: 7px 13px;
+}
+#timer.urgent { color: #ff92b8; }
+@media (max-width: 719px) {
+  body.in-game .brand { display: none; }
+  #timer { position: static; transform: none; font-size: 1.1rem; padding: 7px 9px; }
+  .room-actions { margin-left: auto; }
+}

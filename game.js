@@ -2,12 +2,13 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { COLORS, CROPS, GOAL, LIMIT, LOOP, SPAWNS, canWalk, makeFarm, nearestCrop } from './farm.js';
 
 export const ROUND_PAUSE = 2800;
+const ROUND_DURATION = 20_000;
 const POINTS = 5;
 const SPEED = 8.5;
 
 export function createRoom(code, seed = randomBytes(4).readUInt32LE(), solo = false) {
   return { code, seed, solo, farm: makeFarm(seed), players: [], phase: 'lobby', round: 0,
-    targets: [], items: [], winner: null, nextRound: 0, host: null };
+    targets: [], items: [], winner: null, deadline: 0, nextRound: 0, host: null };
 }
 
 export function addPlayer(room, name) {
@@ -28,22 +29,24 @@ export function removePlayer(room, player) {
   if (room.players.length < 2 && ['playing', 'between'].includes(room.phase)) {
     room.phase = 'lobby';
     room.round = 0;
+    room.deadline = 0;
     room.items = [];
     room.targets = [];
     room.winner = null;
   }
 }
 
-export function startGame(room, player) {
+export function startGame(room, player, now = Date.now()) {
   const minimumPlayers = room.solo ? 1 : 2;
   if (room.host !== player.id || room.players.length < minimumPlayers || !['lobby', 'finished'].includes(room.phase)) return false;
   room.round = 0;
   for (const member of room.players) member.score = 0;
-  startRound(room);
+  startRound(room, now);
   return true;
 }
 
-function startRound(room) {
+function startRound(room, now) {
+  room.deadline = now + ROUND_DURATION;
   room.phase = 'playing';
   room.round++;
   room.winner = null;
@@ -89,8 +92,17 @@ function startRound(room) {
   }
 }
 
+// Validem el límit també en recollir per evitar punts entre dos ticks del servidor.
+function roundActive(room, now) {
+  if (room.phase !== 'playing') return false;
+  if (now < room.deadline) return true;
+  room.phase = 'between';
+  room.nextRound = now + ROUND_PAUSE;
+  return false;
+}
+
 export function collectCrop(room, player, now = Date.now()) {
-  if (room.phase !== 'playing') return;
+  if (!roundActive(room, now)) return;
   const crop = nearestCrop(room.items, player.collected, player.x, player.z);
   if (!crop) return;
   player.collected.push(crop.type);
@@ -103,8 +115,8 @@ export function collectCrop(room, player, now = Date.now()) {
 }
 
 export function tick(room, seconds, now) {
-  if (room.phase === 'between' && now >= room.nextRound) startRound(room);
-  if (room.phase !== 'playing') return;
+  if (room.phase === 'between' && now >= room.nextRound) startRound(room, now);
+  if (!roundActive(room, now)) return;
 
   for (const player of room.players) {
     const length = Math.hypot(player.dx, player.dz);
@@ -117,8 +129,9 @@ export function tick(room, seconds, now) {
   }
 }
 
-export function snapshot(room) {
+export function snapshot(room, now = Date.now()) {
   const { code, seed, solo, host, phase, round, targets, items, winner } = room;
   const players = room.players.map(({ id, name, color, x, z, score, collected }) => ({ id, name, color, x, z, score, collected }));
-  return { code, seed, solo, host, phase, round, targets, items, winner, players };
+  const secondsLeft = phase === 'playing' ? Math.max(0, Math.ceil((room.deadline - now) / 1000)) : 0;
+  return { code, seed, solo, host, phase, round, targets, items, winner, players, secondsLeft };
 }

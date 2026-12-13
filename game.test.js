@@ -22,8 +22,8 @@ test('la ronda puntua una sola vegada i la partida acaba quan algú arriba a 50 
   const room = createRoom('PROVA', 12);
   const host = addPlayer(room, 'Joana');
   const guest = addPlayer(room, 'Pau');
-  startGame(room, host);
   let now = 10000;
+  startGame(room, host, now);
 
   for (let round = 1; round <= 10; round++) {
     assert.equal(room.round, round);
@@ -118,5 +118,39 @@ test('el terra no travessa el camí quan la càmera avança', () => {
     for (let row = 40; row <= 60; row++) {
       assert.ok(pixels[row * 160 + 80] & 255);
     }
+  }
+});
+
+test('el comptador es reinicia després de 20 segons sense guanyador', () => {
+  const room = createRoom('PROVA', 20);
+  const host = addPlayer(room, 'Joana');
+  const guest = addPlayer(room, 'Pau');
+  startGame(room, host, 1000);
+  assert.equal(snapshot(room, 1000).secondsLeft, 20);
+  assert.equal(snapshot(room, 16000).secondsLeft, 5);
+  tick(room, 0.05, 20999);
+  assert.equal(snapshot(room, 20999).secondsLeft, 1);
+  tick(room, 0.05, 21000);
+  assert.equal(room.phase, 'between');
+  assert.equal(snapshot(room, 21000).secondsLeft, 0);
+  assert.equal(room.winner, null);
+  assert.equal(host.score + guest.score, 0);
+  tick(room, 0.05, 21000 + ROUND_PAUSE);
+  assert.equal(room.round, 2);
+  assert.equal(snapshot(room, 21000 + ROUND_PAUSE).secondsLeft, 20);
+});
+
+test('una recollida al límit de temps només puntua abans del segon 20', () => {
+  for (const elapsed of [19999, 20000, 20001]) {
+    const room = createRoom('PROVA', 18, true);
+    const player = addPlayer(room, 'Pau');
+    startGame(room, player, 0);
+    for (const [i, type] of room.targets.entries()) {
+      const { x, z } = room.items.find(item => item.type === type);
+      Object.assign(player, { x, z });
+      collectCrop(room, player, i === room.targets.length - 1 ? elapsed : 1000);
+    }
+    assert.equal(player.score, elapsed < 20000 ? 5 : 0);
+    assert.equal(room.phase, 'between');
   }
 });

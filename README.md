@@ -8,7 +8,8 @@ Joc web de recol·lecció per a **2–4 jugadors**, amb una granja 3D al capvesp
 2. Obre [http://localhost:3000](http://localhost:3000), escriu el teu nom i prem **Crea una sala**.
 3. Comparteix el codi de la part superior. Els altres jugadors han d’obrir el mateix servidor i introduir el codi. Per provar-ho al mateix ordinador, obre una pestanya nova per a cada jugador.
 4. Quan sigueu entre 2 i 4, l’amfitrió pot començar. Mou-te amb **WASD** o les **fletxes** i prem **E** a prop d’un objecte. En pantalles tàctils hi ha fletxes i un botó **Recull**.
-5. La cistella demana **4 tipus** d’objectes a les rondes 1–3, **5 tipus** a les rondes 4–6 i **6 tipus** a partir de la ronda 7. La primera persona a recollir-ne un de cada guanya **5 punts**. Qui arribi primer a **50 punts** guanya la partida.
+5. Cada ronda dura com a màxim **20 segons**. El comptador es torna rosa quan en queden 5. Si s’esgota el temps, la ronda acaba sense punts i la següent comença automàticament.
+6. La cistella demana **4 tipus** d’objectes a les rondes 1–3, **5 tipus** a les rondes 4–6 i **6 tipus** a partir de la ronda 7. La primera persona a recollir-ne un de cada guanya **5 punts**. Qui arribi primer a **50 punts** guanya la partida.
 
 El mapa de 72 × 72 unitats té un camí perimetral que connecta els quatre quadrants. Busca cultius tant a la zona central com als camps exteriors.
 
