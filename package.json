@@ -10,5 +10,5 @@
   "dependencies": {
     "firebase-admin": "^13.4.0"
   },
-  "engines": { "node": ">=22.13.0 <23 || >=24" }
+  "engines": { "node": "24.x" }
 }

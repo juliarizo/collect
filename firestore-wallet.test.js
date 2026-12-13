@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { firestoreWallets } from './firestore-wallet.js';
+import { firestoreWallets, parseServiceAccount } from './firestore-wallet.js';
 
 function simulatedDatabase() {
   const values = new Map();
@@ -53,4 +53,15 @@ test('la primera consulta crea un moneder a zero i les següents conserven els p
   await accounts.award('win', [{ account, coins: 20 }]);
   assert.equal(await accounts.balance(account), 20);
   assert.equal((await ref.get()).get('coins'), 20);
+});
+
+test('la credencial admet JSON normal, entre cometes i amb salts de línia a la clau', () => {
+  const account = { project_id:'test', client_email:'demo@example.org', private_key:'a\nb\n' };
+  const json = JSON.stringify(account);
+  for (const raw of [json, JSON.stringify(json), json.replaceAll('\\n', '\n'), "'" + json + "'"]) {
+    assert.equal(parseServiceAccount('test', raw).private_key, account.private_key);
+  }
+  assert.throws(() => parseServiceAccount('other', json), /PROJECT_MISMATCH/);
+  assert.throws(() => parseServiceAccount('test', '{}'), /INCOMPLETE_SERVICE_ACCOUNT/);
+  assert.throws(() => parseServiceAccount('test', 'invalid'), /INVALID_SERVICE_JSON/);
 });

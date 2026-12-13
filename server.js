@@ -1,4 +1,5 @@
-import { openWallets, importPreviousRewards } from './wallet.js';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { connectFirestore } from './firestore-wallet.js';
 import { webConfig, playerIdentity } from './firebase.js';
 import { createServer } from 'node:http';
@@ -9,11 +10,46 @@ import { addPlayer, collectCrop, deliverItem, createRoom, removePlayer, snapshot
 const firebase = webConfig(process.env);
 const directory = process.env.RAILWAY_VOLUME_MOUNT_PATH || './data';
 const credentials = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-const wallets = credentials
-  ? await connectFirestore(firebase.projectId, credentials)
-  : openWallets(directory);
-if (credentials) await importPreviousRewards(directory, firebase.projectId, wallets);
-console.log('Moneders de Collect · ' + (credentials ? 'Firestore' : 'SQLite'));
+const storage = credentials ? 'Firestore' : 'SQLite';
+let wallets;
+let status = { storage, state: 'starting' };
+
+function walletReason(error) {
+  const reasons = ['INVALID_SERVICE_JSON', 'INCOMPLETE_SERVICE_ACCOUNT', 'PROJECT_MISMATCH'];
+  if (reasons.includes(error.message)) return error.message;
+  const codes = {
+    4: 'TIMEOUT', 5: 'DATABASE_NOT_FOUND', 7: 'PERMISSION_DENIED', 14: 'UNAVAILABLE',
+    16: 'UNAUTHENTICATED', 'app/invalid-credential': 'INVALID_CREDENTIAL',
+    ERR_MODULE_NOT_FOUND: 'MISSING_DEPENDENCY', ERR_UNKNOWN_BUILTIN_MODULE: 'NODE_VERSION',
+    EACCES: 'STORAGE_PERMISSION', ERR_SQLITE_ERROR: 'SQLITE_ERROR',
+  };
+  return codes[error.code] ?? 'CONNECTION_FAILED';
+}
+
+async function startWallets() {
+  try {
+    let backend;
+    if (credentials) {
+      backend = await connectFirestore(firebase.projectId, credentials);
+      if (existsSync(join(directory, 'collect.sqlite'))) {
+        status = { storage, state: 'migrating' };
+        const { importPreviousRewards } = await import('./wallet.js');
+        await importPreviousRewards(directory, firebase.projectId, backend);
+      }
+    } else {
+      const { openWallets } = await import('./wallet.js');
+      backend = openWallets(directory);
+    }
+    wallets = backend;
+    status = { storage, state: 'ready' };
+    console.log('Moneders de Collect · ' + storage);
+  } catch (error) {
+    const reason = walletReason(error);
+    status = { storage, state: 'error', reason };
+    console.error('Moneders de Collect ·', storage, reason);
+    setTimeout(startWallets, 30000).unref();
+  }
+}
 
 function walletAccount(identity, guestId) {
   if (identity.uid) return 'firebase:' + firebase.projectId + ':' + identity.uid;
@@ -70,9 +106,8 @@ const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const { pathname } = url;
   if (request.method === 'GET' && pathname === '/wallet-status') {
-    return send(response, 200, credentials
-      ? { storage: 'Firestore', project: firebase.projectId, database: '(default)' }
-      : { storage: 'SQLite' });
+    const info = credentials ? { ...status, project: firebase.projectId, database: '(default)' } : status;
+    return send(response, 200, info);
   }
   if (request.method === 'GET' && pathname === '/firebase-config') {
     return send(response, 200, firebase);
@@ -115,6 +150,12 @@ const server = createServer(async (request, response) => {
   catch { return send(response, 400, { error: 'Missatge incorrecte.' }); }
 
   if (pathname === '/room' || pathname === '/balance') {
+    if (!wallets) {
+      const error = status.state === 'error'
+        ? 'Moneder no disponible (' + status.reason + ').'
+        : 'Connectant amb el moneder. Torna-ho a provar en uns segons.';
+      return send(response, 503, { error });
+    }
     const solo = data.mode === 'solo';
     const enteredName = typeof data.name === 'string' ? data.name.trim().slice(0, 20) : '';
     const identity = await playerIdentity(firebase, data.idToken, enteredName);
@@ -214,4 +255,7 @@ setInterval(() => {
 }, 50).unref();
 
 const port = Number(process.env.PORT ?? 3000);
-server.listen(port, '0.0.0.0', () => console.log(`Collect · http://localhost:${server.address().port}`));
+server.listen(port, '0.0.0.0', () => {
+  console.log('Collect · port ' + server.address().port);
+  startWallets();
+});

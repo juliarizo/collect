@@ -58,7 +58,11 @@ async function refreshBalance() {
     wallet.textContent = result.balance + ' monedes';
     wallet.title = identity.guestId ? 'Saldo de convidat d’aquesta pestanya' : 'Saldo del teu compte';
   } catch {
-    if (request === balanceRequest) wallet.textContent = 'Saldo no disponible';
+    if (request !== balanceRequest) return;
+    wallet.textContent = 'Saldo no disponible';
+    setTimeout(() => {
+      if (request === balanceRequest && !session && !document.hidden) refreshBalance();
+    }, 10000);
   }
 }
 

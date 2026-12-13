@@ -43,20 +43,34 @@ export function firestoreWallets(db, projectId, increment) {
   return { award, balance };
 }
 
+// Alguns panells converteixen les seqüències \n de la clau PEM en salts de línia.
+export function parseServiceAccount(projectId, credentials) {
+  let value = credentials.trim();
+  if (value.startsWith("'") && value.endsWith("'")) value = value.slice(1, -1);
+  let account;
+  try {
+    if (value.startsWith('"')) value = JSON.parse(value);
+    const normalized = value.replace(/"private_key"\s*:\s*"([^"]*)"/g, (_, key) =>
+      '"private_key":"' + key.replace(/\r?\n/g, '\\n') + '"');
+    account = JSON.parse(normalized);
+  } catch {
+    throw new Error('INVALID_SERVICE_JSON');
+  }
+  if (!account?.project_id || !account?.client_email || typeof account.private_key !== 'string') {
+    throw new Error('INCOMPLETE_SERVICE_ACCOUNT');
+  }
+  if (account.project_id !== projectId) throw new Error('PROJECT_MISMATCH');
+  account.private_key = account.private_key.replace(/\\n/g, '\n');
+  return account;
+}
+
 export async function connectFirestore(projectId, credentials) {
-  const [{ cert, initializeApp }, { getFirestore, FieldValue }] = await Promise.all([
+  const account = parseServiceAccount(projectId, credentials);
+  const [{ cert, initializeApp, getApps }, { getFirestore, FieldValue }] = await Promise.all([
     import('firebase-admin/app'), import('firebase-admin/firestore'),
   ]);
-  let serviceAccount;
-  try {
-    serviceAccount = JSON.parse(credentials);
-  } catch {
-    throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON ha de contenir el JSON del compte de servei.');
-  }
-  if (serviceAccount?.project_id !== projectId || !serviceAccount?.private_key || !serviceAccount?.client_email) {
-    throw new Error('Comprova el compte de servei de Firebase i el projecte configurat.');
-  }
-  const app = initializeApp({ projectId, credential: cert(serviceAccount) });
+  const app = getApps().find(item => item.name === '[DEFAULT]') ??
+    initializeApp({ projectId, credential: cert(account) });
   const db = getFirestore(app);
   const wallets = firestoreWallets(db, projectId, value => FieldValue.increment(value));
   // Comprovem l’accés abans de començar a acceptar partides.
