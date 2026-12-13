@@ -1,6 +1,6 @@
 # Collect · Cursa de recol·lecció
 
-Joc web de recol·lecció per a **2–4 jugadors**, amb tres escenaris 3D, animals personalitzables i una càmera que segueix el jugador. Cada sala vota l’escenari i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
+Joc web de recol·lecció per a **2–4 jugadors**, amb tres escenaris 3D, personatges personalitzables i una càmera que segueix el jugador. Cada sala vota l’escenari i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
 
 ## Com jugar
 
@@ -23,7 +23,7 @@ Cada jugador porta la seva cistella i pot recollir el mateix tipus d’objecte q
 
 ## Personalització
 
-Al menú principal, prem **Personalitza el personatge**. Tria un gat, un gos, una tortuga o un hàmster, tria la roba i afegeix-hi un accessori. Arrossega el selector per la roda de color i ajusta la lluminositat amb el lliscador. Gira el model amb les fletxes i prem **Desa els canvis**. La selecció queda desada al navegador i es comparteix en entrar a la sala. El mocador identifica el color de cada jugador.
+Al menú principal, prem **Personalitza el personatge**. Pots escollir Gat, Gos, Tortuga, Hàmster, Home, Dona o Unisex. Tria la roba i afegeix-hi un accessori. En els tres models humans, la roda de color modifica els cabells. Arrossega el selector per la roda de color i ajusta la lluminositat amb el lliscador. Gira el model amb les fletxes i prem **Desa els canvis**. La selecció queda desada al navegador i es comparteix en entrar a la sala. El mocador identifica el color de cada jugador.
 
 ## Mode de prova
 

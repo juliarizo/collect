@@ -1,3 +1,5 @@
+import { HUMANS } from './farm.js';
+
 // Les coordenades locals de cada model es transformen al món de la granja.
 export function model(faces, x, y, z, size = 1, angle = 0) {
   const cos = Math.cos(angle), sin = Math.sin(angle);
@@ -153,10 +155,70 @@ function clothing(faces, x, z, angle, bob, stride, outfit, color) {
   face(color,[[-0.23,0.86,0.29],[-0.35,0.85,0.22],[-0.39,0.62,0.26]],36);
 }
 
-export function animalModel(faces, x, z, color, time, walking, angle, avatar) {
+function humanHead(parts, avatar, head, skin, time, color) {
+  const { face, box, orb, rings } = parts;
+  const { animal, accessory, fur: hair } = avatar;
+  const covered = ['straw','cap','helmet'].includes(accessory);
+  const ink = '#301f32';
+  const blink = time % 4260 < 128;
+  const crown = covered ? 0.27 : 0.5;
+  orb(0,head,0,0.57,0.48,0.52,skin);
+  orb(0,head+0.07,-0.17,0.595,0.46,0.43,hair);
+  rings(0,head+0.16,0,0.61,crown,0.55,hair,[[0,0.98],[0.34,1],[0.83,0.72],[1,0.38]],10);
+
+  for (const side of [-1,1]) {
+    orb(side*0.535,head-0.035,0,0.095,0.125,0.087,skin);
+    box(side*0.204,head-0.09,0.483,0.072,blink ? 0.025 : 0.15,0.026,ink);
+    if (!blink) box(side*0.204-0.014,head+0.008,0.501,0.026,0.035,0.01,'#fff7d3');
+    box(side*0.206,head+0.115,0.479,0.15,animal === 'man' ? 0.044 : 0.026,0.025,ink);
+    box(side*0.315,head-0.128,0.391,0.09,0.037,0.041,'#ee8a84');
+  }
+  face('#873c4a',[[-0.095,head-0.18,0.451],[0.095,head-0.18,0.451],
+    [0.055,head-0.223,0.437],[-0.045,head-0.223,0.437]]);
+
+  if (animal === 'man') {
+    // Cabells curts amb un floc lateral i barba retallada.
+    for (const side of [-1,1]) {
+      box(side*0.495,head+0.015,0.19,0.1,0.27,0.19,hair);
+      face('#583644',[[side*0.49,head-0.08,0.243],[side*0.36,head-0.29,0.346],
+        [0,head-0.47,0.225],[0,head-0.31,0.444]]);
+    }
+    orb(0,head-0.367,0.138,0.315,0.126,0.24,'#583644');
+    if (!covered) {
+      orb(-0.17,head+0.435,0.246,0.43,0.231,0.33,hair);
+      face(hair,[[-0.49,head+0.395,0.37],[0.24,head+0.47,0.52],[-0.34,head+0.113,0.51]],35);
+    }
+  } else if (animal === 'woman') {
+    // Dues trenes amb llaços del color del jugador.
+    for (const side of [-1,1]) {
+      orb(side*0.48,head+0.07,0.15,0.14,0.32,0.25,hair);
+      for (let i=0;i<4;i++) {
+        const x = side * (0.53 + (i%2)*0.045 + Math.sin(time/440+i)*0.025);
+        orb(x,head-0.16-i*0.16,0.09,0.148-i*0.012,0.137,0.155,hair);
+      }
+      box(side*0.55,head-0.584,0.1,0.255,0.087,0.31,color);
+      face(hair,[[0,head+0.31,0.56],[side*0.49,head+0.3,0.41],[side*0.39,head+0.025,0.45]],34);
+    }
+  } else {
+    // Rínxols arrodonits i pigues.
+    for (let i=-2;i<=2;i++) {
+      const y = head + (covered ? 0.21 : 0.32) - Math.abs(i)*(covered ? 0.02 : 0.047);
+      orb(i*0.206,y,0.4-i*i*0.03,0.159,covered ? 0.078 : 0.171,0.164,hair);
+    }
+    for (const side of [-1,1]) {
+      orb(side*0.53,head+0.08,-0.025,0.172,0.18,0.28,hair);
+      for (let i=0;i<3;i++) box(side*(0.278+0.039*i),head-0.1+0.028*(i%2),0.433-i*0.03,0.022,0.022,0.024,'#793f35');
+    }
+  }
+  headwear(parts,accessory,head,0.56);
+}
+
+export function characterModel(faces, x, z, color, time, walking, angle, avatar) {
   const { animal, accessory, fur } = avatar;
   const parts = model(faces,x,0,z,1,angle);
   const { face, box, orb, oval } = parts;
+  const human = Object.hasOwn(HUMANS, animal);
+  const skin = human ? '#eda779' : fur;
   const stride = walking ? Math.sin(time * 0.015) * 0.19 : 0;
   const bob = Math.abs(stride) * 0.51 + Math.sin(time / 510) * 0.016;
   const head = 1.27 + bob;
@@ -172,14 +234,18 @@ export function animalModel(faces, x, z, color, time, walking, angle, avatar) {
     orb(0,0.61+bob,-0.24,0.58,0.53,0.43,'#eab85c');
     orb(0,0.62+bob,-0.31,0.54,0.48,0.44,'#337b55');
     orb(0,0.62+bob,-0.62,0.29,0.28,0.16,'#70a052');
-  } else {
+  } else if (animal === 'hamster') {
     orb(0,0.38+bob,-0.34,0.14,0.14,0.14,'#fff1d6');
   }
   for (const side of [-1,1]) {
     orb(side*0.16,0.17,side*stride,0.135,0.17,0.18,'#382741');
-    orb(side*0.34,0.58+bob,-side*stride,0.12,0.22,0.135,fur);
+    orb(side*0.34,0.58+bob,-side*stride,0.12,0.22,0.135,skin);
   }
   clothing(faces,x,z,angle,bob,stride,avatar.outfit ?? 'farmer',color);
+  if (human) {
+    humanHead(parts,avatar,head,skin,time,color);
+    return;
+  }
   orb(0,head,0,0.65,0.48,0.53,fur);
   const hat = ['straw','cap','helmet'].includes(accessory);
   for (const s of [-1,1]) {

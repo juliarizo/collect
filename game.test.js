@@ -268,3 +268,19 @@ test('en solitari es pot triar qualsevol mapa i es conserva durant les rondes', 
     }
   }
 });
+
+test('els tres models humans conserven cabells, roba i accessoris quan comença la partida', () => {
+  const room = createRoom('MODELS', 25);
+  const models = ['man', 'woman', 'unisex'];
+  const players = models.map(animal => addPlayer(room, animal, {
+    animal, fur: '#9e387a', outfit: 'flowers', accessory: 'cap',
+  }));
+  startGame(room, players[0]);
+  const state = snapshot(room);
+  for (const [i, player] of state.players.entries()) {
+    assert.equal(player.avatar.animal, models[i]);
+    assert.equal(player.avatar.fur, '#9e387a');
+    assert.equal(player.avatar.outfit, 'flowers');
+    assert.equal(player.avatar.accessory, 'cap');
+  }
+});

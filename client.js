@@ -1,6 +1,6 @@
 import { startAccounts, accountToken } from './auth.js';
 import { colorWheel } from './color.js';
-import { ANIMALS, ACCESSORIES, OUTFITS, MAPS, nearestCrop, normalizeAvatar } from './farm.js';
+import { CHARACTERS, HUMANS, ACCESSORIES, OUTFITS, MAPS, nearestCrop, normalizeAvatar } from './farm.js';
 import { createScene, cropIcon, drawPortrait, mapPreview } from './scene.js';
 
 const byId = id => document.getElementById(id);
@@ -207,7 +207,7 @@ try {
   // Es pot jugar també amb l’emmagatzematge del navegador desactivat.
 }
 
-for (const [group, options] of Object.entries({ animal: ANIMALS, accessory: ACCESSORIES, outfit: OUTFITS })) {
+for (const [group, options] of Object.entries({ animal: CHARACTERS, accessory: ACCESSORIES, outfit: OUTFITS })) {
   for (const [key, name] of Object.entries(options)) {
     const label = document.createElement('label');
     const radio = document.createElement('input');
@@ -227,7 +227,10 @@ function selection() {
 }
 
 function previewAvatar() {
-  drawPortrait(byId('portrait'), selection(), angle);
+  const character = selection();
+  byId('fur').querySelector('legend').textContent = Object.hasOwn(HUMANS, character.animal)
+    ? 'Color dels cabells' : 'Color del personatge';
+  drawPortrait(byId('portrait'), character, angle);
 }
 
 const setColor = colorWheel(previewAvatar);

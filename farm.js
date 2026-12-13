@@ -3,7 +3,10 @@ export const LOOP = 23;
 export const REACH = 1.8;
 export const GOAL = 50;
 export const COLORS = ['#fa5479', '#55ffc4', '#be8dff', '#ffc254'];
-export const ANIMALS = { cat: 'Gat', dog: 'Gos', turtle: 'Tortuga', hamster: 'Hàmster' };
+export const HUMANS = { man: 'Home', woman: 'Dona', unisex: 'Unisex' };
+export const CHARACTERS = {
+  cat: 'Gat', dog: 'Gos', turtle: 'Tortuga', hamster: 'Hàmster', ...HUMANS,
+};
 export const ACCESSORIES = {
   none: 'Cap', straw: 'Barret de palla', cap: 'Gorra',
   helmet: 'Casc de construcció', glasses: 'Ulleres amb bigoti',
@@ -17,7 +20,7 @@ export const OUTFITS = {
 export function normalizeAvatar(value) {
   const valid = (choices, key) => typeof key === 'string' && Object.hasOwn(choices, key);
   return {
-    animal: valid(ANIMALS, value?.animal) ? value.animal : 'cat',
+    animal: valid(CHARACTERS, value?.animal) ? value.animal : 'cat',
     accessory: valid(ACCESSORIES, value?.accessory) ? value.accessory : 'none',
     outfit: valid(OUTFITS, value?.outfit) ? value.outfit : 'farmer',
     fur: typeof value?.fur === 'string' && /^#[0-9a-f]{6}$/i.test(value.fur)
