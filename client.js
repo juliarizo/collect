@@ -1,4 +1,5 @@
-import { ANIMALS, ACCESSORIES, FURS, CROPS, nearestCrop, normalizeAvatar } from './farm.js';
+import { colorWheel } from './color.js';
+import { ANIMALS, ACCESSORIES, OUTFITS, CROPS, nearestCrop, normalizeAvatar } from './farm.js';
 import { createScene, cropIcon, drawPortrait } from './scene.js';
 
 const byId = id => document.getElementById(id);
@@ -162,7 +163,7 @@ try {
   // Es pot jugar també amb l’emmagatzematge del navegador desactivat.
 }
 
-for (const [group, options] of Object.entries({ animal: ANIMALS, accessory: ACCESSORIES, fur: FURS })) {
+for (const [group, options] of Object.entries({ animal: ANIMALS, accessory: ACCESSORIES, outfit: OUTFITS })) {
   for (const [key, name] of Object.entries(options)) {
     const label = document.createElement('label');
     const radio = document.createElement('input');
@@ -171,12 +172,7 @@ for (const [group, options] of Object.entries({ animal: ANIMALS, accessory: ACCE
     radio.name = group;
     radio.value = key;
     radio.setAttribute('aria-label', name);
-    if (group === 'fur') {
-      tile.style.backgroundColor = key;
-      label.title = name;
-    } else {
-      tile.textContent = name;
-    }
+    tile.textContent = name;
     label.append(radio, tile);
     byId(group).append(label);
   }
@@ -190,12 +186,14 @@ function previewAvatar() {
   drawPortrait(byId('portrait'), selection(), angle);
 }
 
+const setColor = colorWheel(previewAvatar);
+
 byId('customize').addEventListener('click', () => {
   for (const [group, value] of Object.entries(avatar)) {
-    appearance.elements.namedItem(group).value = value;
+    if (group !== 'fur') appearance.elements.namedItem(group).value = value;
   }
-  angle = -0.24;
-  previewAvatar();
+  angle = -0.15;
+  setColor(avatar.fur);
   wardrobe.showModal();
 });
 appearance.addEventListener('change', previewAvatar);

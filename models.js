@@ -81,10 +81,82 @@ function headwear(parts, accessory, head, snout) {
   }
 }
 
+// Traç simplificat de la cara de referència sobre el frontal de la samarreta.
+function shirtPrint(face) {
+  const ink = '#171421';
+  function stroke(points, width) {
+    for (let i = 1; i < points.length; i++) {
+      const [a,b] = points[i-1], [c,d] = points[i];
+      const scale = width / Math.hypot(c-a,d-b);
+      const dx = (d-b)*scale, dy = (a-c)*scale;
+      face(ink, [[a-dx,b-dy,0.324],[a+dx,b+dy,0.324],[c+dx,d+dy,0.324],[c-dx,d-dy,0.324]]);
+    }
+  }
+  for (const s of [-1,1]) {
+    stroke([[s*0.223,0.632],[s*0.166,0.666],[s*0.052,0.652],[s*0.031,0.665]],0.014);
+    stroke([[s*0.19,0.578],[s*0.15,0.61],[s*0.068,0.61],[s*0.049,0.57],[s*0.18,0.57]],0.007);
+    stroke([[s*0.113,0.608],[s*0.113,0.57]],0.024);
+  }
+  stroke([[-0.12,0.416],[-0.03,0.414],[0.092,0.427],[0.14,0.455]],0.009);
+  stroke([[-0.12,0.431],[-0.115,0.397]],0.008);
+  stroke([[0.203,0.506],[0.172,0.449],[0.15,0.375]],0.006);
+}
+
+function clothing(faces, x, z, angle, bob, stride, outfit, color) {
+  const { face, box, orb, rings } = model(faces,x,bob,z,1,angle);
+  const sleeves = { farmer:'#c44548', flowers:'#e74982', overalls:'#ffcf35', smile:'#fffefa' };
+  const fabric = sleeves[outfit];
+  for (const s of [-1,1]) {
+    orb(s*0.355,0.66,-s*stride,0.15,0.17,0.16,fabric);
+  }
+  if (outfit === 'flowers') {
+    rings(0,0.22,0,0.53,0.65,0.43,fabric,[[0,1],[0.1,1],[0.59,0.57],[1,0.66]],10);
+    rings(0,0.56,0,0.34,0.065,0.29,'#ffafba',[[0,1],[1,0.96]]);
+    for (let i=0; i<8; i++) {
+      const flower = model(faces,x,bob,z,1,angle+i*Math.PI/4);
+      // Els pètals segueixen la inclinació de la faldilla.
+      function petal(cx, cy, depth, tint) {
+        flower.face(tint, Array.from({ length: 7 }, (_, k) => {
+          const angle = k * 2 * Math.PI / 7;
+          const height = cy + 0.047 * Math.sin(angle);
+          return [cx + 0.047 * Math.cos(angle), 0.38 + height, depth - height * 0.55];
+        }));
+      }
+      for (let j=0; j<5; j++) {
+        const phase = j * 2 * Math.PI / 5;
+        petal(Math.cos(phase)*0.065, Math.sin(phase)*0.058, 0.39, '#fff2e4');
+      }
+      petal(0,0,0.399,'#ffb329');
+    }
+  } else if (outfit === 'smile') {
+    box(0,0.235,0,0.55,0.16,0.44,'#293052');
+    box(0,0.32,0.02,0.61,0.53,0.6,fabric);
+    shirtPrint(face);
+  } else if (outfit === 'overalls') {
+    rings(0,0.28,0,0.36,0.61,0.3,fabric,[[0,0.8],[0.37,1],[1,0.82]]);
+    box(0,0.25,0,0.62,0.25,0.56,'#2556bc');
+    box(0,0.43,0.28,0.43,0.26,0.07,'#3174e7');
+    for (const s of [-1,1]) {
+      box(s*0.17,0.64,0,0.092,0.22,0.66,'#3064c8');
+      box(s*0.17,0.62,0.345,0.046,0.05,0.022,'#ffda64');
+    }
+  } else {
+    box(0,0.26,0,0.58,0.24,0.51,'#704334');
+    box(0,0.48,0,0.6,0.38,0.53,fabric);
+    for (const x of [-0.2,0,0.2]) box(x,0.48,0.27,0.052,0.36,0.014,'#802f42');
+    for (const y of [0.54,0.68]) box(0,y,0.281,0.6,0.035,0.016,'#ffb687');
+    for (const s of [-1,1]) box(s*0.18,0.45,0,0.064,0.39,0.6,'#754125');
+    box(0,0.427,0,0.64,0.09,0.62,'#3b2530');
+    box(0,0.41,0.32,0.12,0.12,0.03,'#ffbf57');
+  }
+  orb(0,0.855,0,0.4,0.099,0.35,color);
+  face(color,[[-0.23,0.86,0.29],[-0.35,0.85,0.22],[-0.39,0.62,0.26]],36);
+}
+
 export function animalModel(faces, x, z, color, time, walking, angle, avatar) {
   const { animal, accessory, fur } = avatar;
   const parts = model(faces,x,0,z,1,angle);
-  const { face, box, orb, rings, oval } = parts;
+  const { face, box, orb, oval } = parts;
   const stride = walking ? Math.sin(time * 0.015) * 0.19 : 0;
   const bob = Math.abs(stride) * 0.51 + Math.sin(time / 510) * 0.016;
   const head = 1.27 + bob;
@@ -107,10 +179,7 @@ export function animalModel(faces, x, z, color, time, walking, angle, avatar) {
     orb(side*0.16,0.17,side*stride,0.135,0.17,0.18,'#382741');
     orb(side*0.34,0.58+bob,-side*stride,0.12,0.22,0.135,fur);
   }
-  rings(0,0.26+bob,0,0.35,0.68,0.29,'#304968',[[0,0.8],[0.32,1],[1,0.72]]);
-  box(0,0.42+bob,0.27,0.28,0.21,0.03,'#46768b');
-  orb(0,0.86+bob,0,0.41,0.13,0.36,color);
-  face(color,[[0.04,0.87+bob,0.35],[0.3,0.87+bob,0.27],[0.25,0.59+bob,0.32]],36);
+  clothing(faces,x,z,angle,bob,stride,avatar.outfit ?? 'farmer',color);
   orb(0,head,0,0.65,0.48,0.53,fur);
   const hat = ['straw','cap','helmet'].includes(accessory);
   for (const s of [-1,1]) {

@@ -171,7 +171,7 @@ body:not(.in-game) .brand { visibility: hidden; }
 .choices fieldset { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .choices legend { font-weight: bold; padding: 0 0 7px; }
 .choices label { position: relative; cursor: pointer; }
-.choices input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choices input[type="radio"] { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .choices span {
   display: grid;
   place-items: center;
@@ -183,15 +183,40 @@ body:not(.in-game) .brand { visibility: hidden; }
 }
 .choices input:checked + span { border-color: #8effc6; color: #8effc6; background: #173841; }
 .choices input:focus-visible + span { outline: 2px solid white; outline-offset: 1px; }
-#fur span { width: 32px; height: 32px; border: 2px solid #211932; }
-#fur input:checked + span { outline: 2px solid #8effc6; }
-#fur input:checked + span::after { content: '✓'; color: #171027; text-shadow: 1px 1px #fff; }
+#fur { align-items: center; gap: 20px; padding: 5px; }
+#wheel {
+  width: 122px;
+  height: 122px;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: crosshair;
+  position: relative;
+  background: radial-gradient(circle closest-side, white, #ffffff00),
+    conic-gradient(from 90deg, red, yellow, lime, cyan, blue, magenta, red);
+}
+#wheel::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: black; opacity: var(--shade,0); }
+#wheel:focus-visible { outline: 2px solid var(--yellow); outline-offset: 6px; }
+#cursor {
+  position: absolute;
+  transform: translate(-50%,-50%);
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 0 2px #171027;
+  pointer-events: none;
+}
+.tint { display: grid; gap: 9px; flex: 1; min-width: 98px; font-size: .82rem; }
+#brightness { width: 100%; margin: 0; accent-color: var(--yellow); }
+#hex { display: flex; gap: 8px; align-items: center; font-weight: bold; }
+#hex::before { content: ""; width: 25px; height: 25px; border: 1px solid white; background: var(--sample); }
 .wardrobe-actions { display: flex; gap: 10px; margin-top: 18px; }
 .wardrobe-actions .primary { margin: 0; justify-content: center; }
 @media (max-width: 620px) {
   .studio { grid-template-columns: 1fr; gap: 12px; }
   #portrait { width: min(165px, 38vw); }
-  .portrait { gap: 14px; }
+  .portrait { gap: 14px; position: sticky; top: 0; z-index: 1; }
+  #wheel { width: 105px; height: 105px; }
   .choices { gap: 10px; }
   .choices span { padding: 6px; font-size: .8rem; }
   .wardrobe-actions button { font-size: .82rem; padding: 7px; }

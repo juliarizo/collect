@@ -97,7 +97,18 @@
         <div class="choices">
           <fieldset id="animal"><legend>Models</legend></fieldset>
           <fieldset id="accessory"><legend>Accessoris</legend></fieldset>
-          <fieldset id="fur"><legend>Colors</legend></fieldset>
+          <fieldset id="outfit"><legend>Roba</legend></fieldset>
+          <fieldset id="fur"><legend>Color del personatge</legend>
+            <div id="wheel" tabindex="0" role="group" aria-label="Roda de color. Fes servir les fletxes per moure el selector.">
+              <i id="cursor"></i>
+            </div>
+            <div class="tint">
+              <label for="brightness">Lluminositat</label>
+              <input type="range" id="brightness" min="0" max="255" value="255">
+              <output id="hex" for="brightness"></output>
+              <input type="hidden" name="fur" id="fur-color">
+            </div>
+          </fieldset>
         </div>
       </div>
       <div class="wardrobe-actions">

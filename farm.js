@@ -8,10 +8,9 @@ export const ACCESSORIES = {
   none: 'Cap', straw: 'Barret de palla', cap: 'Gorra',
   helmet: 'Casc de construcció', glasses: 'Ulleres amb bigoti',
 };
-export const FURS = {
-  '#ffdec0': 'Crema', '#d88952': 'Canyella', '#98644d': 'Marró', '#81869d': 'Gris',
-  '#faf2ef': 'Blanc', '#91da77': 'Verd', '#7ddfcf': 'Menta', '#83bcfa': 'Blau',
-  '#c6acf1': 'Lila', '#ff98af': 'Rosa', '#ffc556': 'Mel', '#e35e5e': 'Vermell',
+export const OUTFITS = {
+  farmer: 'Roba de granger', flowers: 'Vestit amb flors',
+  overalls: 'Camisa groga amb granota blava', smile: 'Samarreta amb cara',
 };
 
 // La mateixa validació s’aplica a les preferències desades i als missatges de xarxa.
@@ -20,7 +19,9 @@ export function normalizeAvatar(value) {
   return {
     animal: valid(ANIMALS, value?.animal) ? value.animal : 'cat',
     accessory: valid(ACCESSORIES, value?.accessory) ? value.accessory : 'none',
-    fur: valid(FURS, value?.fur) ? value.fur : '#ffdec0',
+    outfit: valid(OUTFITS, value?.outfit) ? value.outfit : 'farmer',
+    fur: typeof value?.fur === 'string' && /^#[0-9a-f]{6}$/i.test(value.fur)
+      ? value.fur.toLowerCase() : '#ffdec0',
   };
 }
 

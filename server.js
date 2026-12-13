@@ -7,7 +7,7 @@ const assets = new Map();
 for (const [file, type] of Object.entries({
   'index.html': 'text/html', 'style.css': 'text/css', 'client.js': 'text/javascript',
   'render.js': 'text/javascript', 'models.js': 'text/javascript', 'landscape.js': 'text/javascript',
-  'scene.js': 'text/javascript', 'farm.js': 'text/javascript',
+  'color.js': 'text/javascript', 'scene.js': 'text/javascript', 'farm.js': 'text/javascript',
 })) {
   const content = await readFile(new URL(file, import.meta.url));
   assets.set(file === 'index.html' ? '/' : `/${file}`, { content, type });

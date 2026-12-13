@@ -6,7 +6,7 @@ import { renderer } from './render.js';
 export function drawPortrait(canvas, avatar, angle) {
   const screen = renderer(canvas);
   const faces = [];
-  screen.begin({ x:0, y:1.65, z:4.4, pitch:0.13, zoom:1.65 },180,160);
+  screen.begin({ x:0, y:1.65, z:4.4, pitch:0.13, zoom:1.65 },360,320);
   screen.clear('#34264f');
   animalModel(faces,0,0,COLORS[0],900,false,angle,avatar);
   screen.draw(faces);

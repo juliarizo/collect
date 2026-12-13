@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { fromHex, toHex } from './color.js';
 import { renderer } from './render.js';
 import { addPlayer, collectCrop, createRoom, removePlayer, ROUND_PAUSE, snapshot, startGame, tick } from './game.js';
 import { canWalk, LIMIT, LOOP } from './farm.js';
@@ -157,7 +158,7 @@ test('una recollida al límit de temps només puntua abans del segon 20', () => 
 
 test('cada jugador conserva el seu personatge i el comparteix amb la sala', () => {
   const room = createRoom('PROVA', 50);
-  const turtle = { animal: 'turtle', accessory: 'straw', fur: '#91da77' };
+  const turtle = { animal: 'turtle', accessory: 'straw', outfit: 'flowers', fur: '#14ed92' };
   const host = addPlayer(room, 'Jan', turtle);
   addPlayer(room, 'Alba', { animal: 'hamster', accessory: 'glasses', fur: '#ffc556' });
   startGame(room, host, 0);
@@ -167,6 +168,7 @@ test('cada jugador conserva el seu personatge i el comparteix amb la sala', () =
   assert.equal(first.avatar.animal, turtle.animal);
   assert.equal(first.avatar.accessory, turtle.accessory);
   assert.equal(first.avatar.fur, turtle.fur);
+  assert.equal(first.avatar.outfit, 'flowers');
   assert.equal(second.avatar.animal, 'hamster');
   assert.equal(second.avatar.accessory, 'glasses');
 });
@@ -176,7 +178,18 @@ test('les preferències absents o incorrectes recuperen el gat inicial', () => {
   const first = addPlayer(room, 'Ada');
   const second = addPlayer(room, 'Nil', { animal: 'constructor', accessory: [], fur: 'invalid' });
   assert.equal(first.avatar.animal, 'cat');
+  assert.equal(first.avatar.outfit, 'farmer');
   assert.equal(second.avatar.animal, 'cat');
   assert.equal(second.avatar.accessory, 'none');
   assert.equal(second.avatar.fur, '#ffdec0');
+});
+
+test('la roda de color conserva els tons, grisos i valors extrems', () => {
+  for (const hex of ['#ffdec0', '#ffffff', '#000000', '#777777', '#07feab', '#b344cf', '#f31164']) {
+    const { hue, saturation, value } = fromHex(hex);
+    assert.equal(toHex(hue, saturation, value), hex);
+  }
+  assert.equal(toHex(0, 1, 255), '#ff0000');
+  assert.equal(toHex(2 * Math.PI / 3, 1, 255), '#00ff00');
+  assert.equal(toHex(-2 * Math.PI / 3, 1, 255), '#0000ff');
 });

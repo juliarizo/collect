@@ -17,7 +17,7 @@ Cada jugador porta la seva cistella i pot recollir el mateix tipus d’objecte q
 
 ## Personalització
 
-Al menú principal, prem **Personalitza el personatge**. Tria un gat, un gos, una tortuga o un hàmster, combina’l amb un accessori i selecciona un dels dotze colors. Gira el model amb les fletxes i prem **Desa els canvis**. La selecció queda desada al navegador i es comparteix en entrar a la sala. El mocador identifica el color de cada jugador.
+Al menú principal, prem **Personalitza el personatge**. Tria un gat, un gos, una tortuga o un hàmster, tria la roba i afegeix-hi un accessori. Arrossega el selector per la roda de color i ajusta la lluminositat amb el lliscador. Gira el model amb les fletxes i prem **Desa els canvis**. La selecció queda desada al navegador i es comparteix en entrar a la sala. El mocador identifica el color de cada jugador.
 
 ## Mode de prova
 
