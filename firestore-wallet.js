@@ -13,8 +13,19 @@ export function firestoreWallets(db, projectId, increment) {
   }
 
   async function balance(account) {
-    const snapshot = await wallet(account).get();
-    return snapshot.exists ? snapshot.get('coins') : 0;
+    const ref = wallet(account);
+    // Els convidats només necessiten un document si arriben a guanyar monedes.
+    if (account.startsWith('guest:')) {
+      const guest = await ref.get();
+      return guest.exists ? guest.get('coins') : 0;
+    }
+    // Si entra un premi simultani, Firestore repeteix la lectura abans de crear el moneder.
+    return db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(ref);
+      if (snapshot.exists) return snapshot.get('coins');
+      transaction.create(ref, { coins: 0 });
+      return 0;
+    });
   }
 
   async function award(matchId, payouts) {

@@ -13,12 +13,13 @@ function simulatedDatabase() {
     }),
     async runTransaction(work) {
       const pending = new Map();
-      await work({
+      const result = await work({
         get: ref => snapshot(ref.path),
         set: (ref, data) => pending.set(ref.path, { coins: (values.get(ref.path)?.coins ?? 0) + data.coins }),
         create: (ref, data) => pending.set(ref.path, data),
       });
       for (const [path, data] of pending) values.set(path, data);
+      return result;
     },
   };
 }
@@ -39,4 +40,17 @@ test('Firestore conserva els saldos per UID i ignora partides ja pagades', async
     { account: a, coins: 5 }, { account: b, coins: -10 },
   ]));
   assert.equal(await reopened.balance(a), 20);
+});
+
+test('la primera consulta crea un moneder a zero i les següents conserven els premis', async () => {
+  const db = simulatedDatabase();
+  const accounts = firestoreWallets(db, 'test', value => value);
+  const account = 'firebase:test:player';
+  const ref = db.collection('wallets').doc('player');
+  assert.equal((await ref.get()).exists, false);
+  assert.equal(await accounts.balance(account), 0);
+  assert.equal((await ref.get()).get('coins'), 0);
+  await accounts.award('win', [{ account, coins: 20 }]);
+  assert.equal(await accounts.balance(account), 20);
+  assert.equal((await ref.get()).get('coins'), 20);
 });

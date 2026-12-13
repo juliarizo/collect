@@ -62,7 +62,7 @@ Quan hi ha configuració, al menú apareixen **Inicia sessió** i **Crea un comp
 2. Configura un compte de servei del projecte amb permisos de lectura i escriptura de dades de Firestore. A Railway, desa el contingut JSON complet com a variable privada `FIREBASE_SERVICE_ACCOUNT_JSON` del servei de Collect. El fitxer privat no ha de formar part del repositori.
 3. Desplega amb Node.js 24, `npm install` i `npm start`. Comprova que els registres indiquin **Moneders de Collect · Firestore**.
 
-El servidor desa el camp `coins` a `wallets/{uid}`. Els convidats tenen una col·lecció separada, `guestWallets`. Cada partida genera un comprovant a `matchRewards` en la mateixa transacció que actualitza els saldos.
+Comprova el [sistema de moneders actiu](https://collect-production-ad12c399.up.railway.app/wallet-status). Amb Firestore actiu, en iniciar sessió o tornar a obrir el menú amb el compte connectat, la primera consulta del saldo crea `wallets/{uid}` amb `coins: 0` si encara no existeix. Els convidats tenen una col·lecció separada, `guestWallets`. Cada partida genera un comprovant a `matchRewards` en la mateixa transacció que actualitza els saldos.
 
 Sense la variable privada es conserva el funcionament anterior amb SQLite. En activar Firestore, el servidor importa els premis de `collect.sqlite` si el fitxer encara és accessible a `RAILWAY_VOLUME_MOUNT_PATH` o `./data`. Conserva el volum anterior durant la migració i comprova els saldos. Els desplegaments posteriors amb Firestore no necessiten el volum.
 

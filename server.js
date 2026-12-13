@@ -69,6 +69,11 @@ async function readJson(request) {
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const { pathname } = url;
+  if (request.method === 'GET' && pathname === '/wallet-status') {
+    return send(response, 200, credentials
+      ? { storage: 'Firestore', project: firebase.projectId, database: '(default)' }
+      : { storage: 'SQLite' });
+  }
   if (request.method === 'GET' && pathname === '/firebase-config') {
     return send(response, 200, firebase);
   }
@@ -119,7 +124,8 @@ const server = createServer(async (request, response) => {
     if (pathname === '/balance') {
       try {
         return send(response, 200, { balance: await wallets.balance(account) });
-      } catch {
+      } catch (error) {
+        console.error('Error de consulta del moneder', error.code ?? 'unknown');
         return send(response, 503, { error: 'No s’ha pogut consultar el saldo.' });
       }
     }
