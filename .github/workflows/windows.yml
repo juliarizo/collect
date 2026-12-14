@@ -16,7 +16,7 @@ jobs:
       - name: Compila Collect
         shell: pwsh
         run: |
-          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:anycpu /codepage:65001 /optimize+ /win32icon:windows/basket.ico /out:Collect.exe windows/Collect.cs
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:anycpu /codepage:65001 /optimize+ /win32icon:windows\basket.ico /out:Collect.exe .\windows\Collect.cs
           if ($LASTEXITCODE -ne 0) { throw 'No s''ha pogut compilar' }
           Get-FileHash Collect.exe
       - name: Comprova que obre Collect en una finestra
