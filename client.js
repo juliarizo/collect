@@ -9,7 +9,9 @@ import { createScene, cropIcon, drawPortrait, mapPreview } from './scene.js';
 
 const byId = id => document.getElementById(id);
 const entry = byId('entry');
-byId('android-download').hidden = navigator.userAgent.includes('CollectAndroid/');
+const inApp = navigator.userAgent.includes('CollectAndroid/')
+  || new URLSearchParams(location.search).get('app') === 'windows';
+for (const link of document.querySelectorAll('.game-download')) link.hidden = inApp;
 const codeInput = byId('code');
 const movement = new Set();
 const keys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright']);

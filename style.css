@@ -441,7 +441,7 @@ body.finished {
 }
 #podium .coins { justify-self: center; margin-top: 8px; font-size: clamp(.95rem, 2vw, 1.4rem); }
 
-#android-download {
+.game-download {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -458,6 +458,9 @@ body.finished {
   text-decoration: none;
   text-align: center;
 }
-#android-download small { background: #7efac3; color: #18132d; padding: 3px 5px; }
-#android-download:hover { background: #342853; }
-#android-download:focus-visible { outline: 3px solid #fd82ae; outline-offset: 3px; }
+.game-download small { background: #7efac3; color: #18132d; padding: 3px 5px; }
+.game-download:hover { background: #342853; }
+.game-download:focus-visible { outline: 3px solid #fd82ae; outline-offset: 3px; }
+.game-download + .game-download { margin-top: 10px; }
+#windows-download { color: #a4d6ff; }
+#windows-download small { background: #a4d6ff; }
