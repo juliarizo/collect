@@ -1,6 +1,10 @@
 import { startAccounts, accountToken } from './auth.js';
 import { colorWheel } from './color.js';
 import { CHARACTERS, HUMANS, ACCESSORIES, OUTFITS, MAPS, STATIONS, nearestCrop, nearestStation, normalizeAvatar } from './farm.js';
+import {
+  t, applyTranslations, getLanguage, setLanguage, onLanguageChange,
+  itemName, mapName, mapGoal, stationName,
+} from './i18n.js';
 import { createScene, cropIcon, drawPortrait, mapPreview } from './scene.js';
 
 const byId = id => document.getElementById(id);
@@ -20,12 +24,20 @@ function notice(message) {
   noticeTimer = setTimeout(() => { element.hidden = true; }, 4700);
 }
 
+function problem(error) {
+  return error.code ? t(error.code) : error.message;
+}
+
 async function post(path, body) {
   const response = await fetch(path, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error);
+  if (!response.ok) {
+    const error = new Error(result.error);
+    error.code = result.code;
+    throw error;
+  }
   return result;
 }
 
@@ -55,11 +67,11 @@ async function refreshBalance() {
     const identity = await credentials();
     const result = await post('/balance', identity);
     if (request !== balanceRequest) return;
-    wallet.textContent = result.balance + ' monedes';
-    wallet.title = identity.guestId ? 'Saldo de convidat d’aquesta pestanya' : 'Saldo del teu compte';
+    wallet.textContent = t('wallet.coins', { n: result.balance });
+    wallet.title = identity.guestId ? t('wallet.guestTitle') : t('wallet.accountTitle');
   } catch {
     if (request !== balanceRequest) return;
-    wallet.textContent = 'Saldo no disponible';
+    wallet.textContent = t('wallet.unavailable');
     setTimeout(() => {
       if (request === balanceRequest && !session && !document.hidden) refreshBalance();
     }, 10000);
@@ -78,8 +90,8 @@ function playerList(element, players, withScores) {
     const detail = document.createElement('strong');
     dot.className = 'dot';
     dot.style.backgroundColor = player.color;
-    name.textContent = player.id === session.id ? `${player.name} (tu)` : player.name;
-    detail.textContent = withScores ? `${player.score} pts` : state.host === player.id ? 'Amfitrió' : '';
+    name.textContent = player.id === session.id ? t('lobby.you', { name: player.name }) : player.name;
+    detail.textContent = withScores ? t('hud.points', { n: player.score }) : state.host === player.id ? t('lobby.host') : '';
     row.append(dot, name, detail);
     return row;
   }));
@@ -88,7 +100,7 @@ function playerList(element, players, withScores) {
 function renderVote(me) {
   const list = byId('maps');
   if (!list.childElementCount) {
-    for (const [map, info] of Object.entries(MAPS)) {
+    for (const map of Object.keys(MAPS)) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'card';
@@ -96,12 +108,12 @@ function renderVote(me) {
       const picture = document.createElement('canvas');
       picture.setAttribute('aria-hidden','true');
       const title = document.createElement('strong');
-      title.textContent = info.name;
+      title.textContent = mapName(map);
       const goal = document.createElement('span');
-      goal.textContent = info.goal;
+      goal.textContent = mapGoal(map);
       const votes = document.createElement('small');
       button.append(picture,title,goal,votes);
-      button.onclick = () => action('vote', { map }).catch(error => notice(error.message));
+      button.onclick = () => action('vote', { map }).catch(error => notice(problem(error)));
       list.append(button);
       mapPreview(picture,map);
     }
@@ -110,19 +122,21 @@ function renderVote(me) {
     const map = button.dataset.map;
     const count = state.players.filter(player => player.vote === map).length;
     button.setAttribute('aria-pressed',String(me.vote === map));
-    button.querySelector('small').textContent = state.solo ? 'Juga aquí ▶' :
-      (me.vote === map ? '✓ ' : '') + count + (count === 1 ? ' vot' : ' vots');
+    button.querySelector('strong').textContent = mapName(map);
+    button.querySelector('span').textContent = mapGoal(map);
+    button.querySelector('small').textContent = state.solo ? t('vote.playHere') :
+      (me.vote === map ? '✓ ' : '') + (count === 1 ? t('vote.one', { n: count }) : t('vote.many', { n: count }));
   }
-  byId('vote-title').textContent = state.solo ? 'Tria el mapa' : 'Vota el mapa';
+  byId('vote-title').textContent = state.solo ? t('vote.soloTitle') : t('vote.title');
   const total = state.players.filter(player => player.vote).length;
-  byId('vote-status').textContent = state.solo ? 'Mode de prova' : total + ' de ' + state.players.length + ' han votat';
-  byId('vote-help').textContent = state.solo ? 'Selecciona un escenari per començar.' :
-    'Pots canviar el vot fins que tothom voti o s’acabi el temps. En cas d’empat, es farà un sorteig.';
+  byId('vote-status').textContent = state.solo ? t('vote.soloStatus')
+    : t('vote.status', { voted: total, total: state.players.length });
+  byId('vote-help').textContent = state.solo ? t('vote.soloHelp') : t('vote.help');
 }
 
 function renderPodium(host) {
   const podium = byId('podium');
-  byId('final-title').textContent = 'Guanya ' + state.winner + '!';
+  byId('final-title').textContent = t('result.winner', { name: state.winner });
   podium.replaceChildren(...state.standings.map((player, index) => {
     const place = document.createElement('li');
     place.dataset.rank = player.rank;
@@ -133,19 +147,19 @@ function renderPodium(host) {
 
     const step = document.createElement('div');
     step.className = 'step';
-    step.textContent = ['1r', '2n', '3r', '4t'][player.rank - 1];
+    step.textContent = t('final.rank' + player.rank);
     const name = document.createElement('strong');
     name.textContent = player.name;
     name.style.setProperty('--player-color', player.color);
     const points = document.createElement('span');
-    points.textContent = player.score + ' pts';
+    points.textContent = t('hud.points', { n: player.score });
     const platform = document.createElement('div');
     platform.className = 'platform';
     platform.append(portrait, step);
     const prize = document.createElement('small');
     prize.className = 'coins';
     prize.textContent = '+' + player.coins;
-    prize.setAttribute('aria-label', player.coins + ' monedes guanyades');
+    prize.setAttribute('aria-label', t('final.coins', { n: player.coins }));
     place.append(platform, name, points, prize);
     return place;
   }));
@@ -157,21 +171,22 @@ function showInteraction(player) {
   const touch = matchMedia('(pointer: coarse)').matches;
   const station = nearestStation(STATIONS[state.map], player);
   const item = nearestCrop(state.items, player.collected, player.x, player.z);
-  const actionText = station?.inReach ? 'Guarda' : 'Recull';
+  const actionText = station?.inReach ? t('hud.deliver') : t('hud.collect');
   byId('key-action').textContent = actionText;
   byId('touch-pick').textContent = actionText;
   hint.hidden = !item && !station;
   hint.classList.toggle('delivery', Boolean(station && (!item || station.inReach)));
-  const info = MAPS[state.map];
   if (station?.inReach) {
-    hint.textContent = (touch ? 'Guarda' : 'E · Guarda') + ' · ' + info.items[station.type].name;
+    hint.textContent = t(touch ? 'hud.deliverTouch' : 'hud.deliverKeyboard', { item: itemName(station.type) });
   } else if (item) {
-    hint.textContent = info.items[item.type].name + (touch ? ' a l’abast' : ' · Recull amb E');
+    hint.textContent = t(touch ? 'hud.pickupTouch' : 'hud.pickupKeyboard', { item: itemName(item.type) });
   } else if (station) {
     const direction = Math.round(Math.atan2(station.dz, station.dx) / (Math.PI / 4));
     const arrow = '→↘↓↙←↖↑↗'[(direction + 8) % 8];
-    hint.textContent = arrow + ' ' + info.station + ' · ' + info.items[station.type].name
-      + ' · ' + Math.ceil(station.distance) + ' m';
+    hint.textContent = t('hud.direction', {
+      arrow, station: stationName(state.map), item: itemName(station.type),
+      distance: Math.ceil(station.distance),
+    });
   }
 }
 
@@ -225,13 +240,15 @@ function render() {
     playerList(byId('roster'), state.players, false);
     byId('start').hidden = !host;
     byId('start').disabled = state.players.length < 2;
-    byId('lobby-hint').textContent = state.players.length < 2 ? 'Calen almenys dos jugadors.'
-      : host ? '' : 'L’amfitrió obrirà la votació.';
+    byId('lobby-hint').textContent = state.players.length < 2 ? t('lobby.needTwo')
+      : host ? '' : t('lobby.hostWillVote');
     return;
   }
 
-  byId('basket-title').textContent = MAPS[state.map].goal;
-  byId('round').textContent = `Ronda ${state.round} · ${me.delivered.length}/${state.targets.length} guardats`;
+  byId('basket-title').textContent = mapGoal(state.map);
+  byId('round').textContent = t('hud.round', {
+    round: state.round, done: me.delivered.length, total: state.targets.length,
+  });
   byId('targets').replaceChildren(...state.targets.map(type => {
     const item = document.createElement('li');
     const icon = document.createElement('span');
@@ -242,15 +259,15 @@ function render() {
     icon.setAttribute('aria-hidden', 'true');
     if (done) icon.textContent = '✓';
     else icon.append(cropIcon(type));
-    name.textContent = MAPS[state.map].items[type].name;
+    name.textContent = itemName(type);
     if (carrying) {
       item.className = 'carrying';
       name.textContent = '↑ ' + name.textContent;
-      item.setAttribute('aria-label', name.textContent + ' a la cistella');
+      item.setAttribute('aria-label', `${name.textContent} ${t('hud.inBasket')}`);
     }
     if (done) {
       item.className = 'done';
-      item.setAttribute('aria-label', `${MAPS[state.map].items[type].name} guardat`);
+      item.setAttribute('aria-label', t('hud.deliveredAria', { item: itemName(type) }));
     }
     item.append(icon, name);
     return item;
@@ -258,11 +275,11 @@ function render() {
   playerList(byId('scores'), [...state.players].sort((a, b) => b.score - a.score), true);
 
   if (state.winner) {
-    byId('winner').textContent = `Guanya ${state.winner}!`;
-    byId('result-detail').textContent = '+5 punts · La ronda següent començarà de seguida.';
+    byId('winner').textContent = t('result.winner', { name: state.winner });
+    byId('result-detail').textContent = t('result.points');
   } else {
-    byId('winner').textContent = 'Temps esgotat!';
-    byId('result-detail').textContent = 'Ronda sense punts. La següent començarà de seguida.';
+    byId('winner').textContent = t('result.timeout');
+    byId('result-detail').textContent = t('result.noPoints');
   }
 }
 
@@ -289,8 +306,8 @@ function connect(details) {
     render();
     if (roundChanged && movement.size) sendMovement();
   };
-  stream.addEventListener('expired', () => { reset(); notice('La sala ha caducat. Pots crear-ne una de nova.'); });
-  stream.onerror = () => notice('S’ha perdut la connexió. Intentant reconnectar…');
+  stream.addEventListener('expired', () => { reset(); notice(t('notice.expired')); });
+  stream.onerror = () => notice(t('notice.connection'));
 }
 
 const avatarKey = 'collect.avatar';
@@ -305,19 +322,21 @@ try {
 }
 
 for (const [group, options] of Object.entries({ animal: CHARACTERS, accessory: ACCESSORIES, outfit: OUTFITS })) {
-  for (const [key, name] of Object.entries(options)) {
+  for (const key of Object.keys(options)) {
     const label = document.createElement('label');
     const radio = document.createElement('input');
     const tile = document.createElement('span');
+    const prefix = group === 'animal' ? 'character' : group;
     radio.type = 'radio';
     radio.name = group;
     radio.value = key;
-    radio.setAttribute('aria-label', name);
-    tile.textContent = name;
+    radio.dataset.i18nAriaLabel = `${prefix}.${key}`;
+    tile.dataset.i18n = `${prefix}.${key}`;
     label.append(radio, tile);
     byId(group).append(label);
   }
 }
+applyTranslations(byId('wardrobe'));
 
 function selection() {
   return normalizeAvatar(Object.fromEntries(new FormData(appearance)));
@@ -325,8 +344,8 @@ function selection() {
 
 function previewAvatar() {
   const character = selection();
-  byId('fur').querySelector('legend').textContent = Object.hasOwn(HUMANS, character.animal)
-    ? 'Color dels cabells' : 'Color del personatge';
+  byId('fur').querySelector('legend').textContent = t(Object.hasOwn(HUMANS, character.animal)
+    ? 'wardrobe.hairColor' : 'wardrobe.furColor');
   drawPortrait(byId('portrait'), character, angle);
 }
 
@@ -355,16 +374,16 @@ appearance.addEventListener('submit', event => {
   try {
     localStorage.setItem(avatarKey, JSON.stringify(avatar));
   } catch {
-    notice('El personatge només es conservarà en aquesta pestanya.');
+    notice(t('wardrobe.onlyTab'));
   }
 });
 
 entry.addEventListener('submit', async event => {
   event.preventDefault();
   const button = event.submitter ?? entry.querySelector('[value="create"]');
-  const name = byId('name').value.trim();
+  const name = byId('name').value.trim() || (button.value === 'solo' ? t('default.name') : '');
   const code = codeInput.value.trim();
-  if (button.value === 'join' && code.length !== 5) { notice('Escriu el codi de cinc caràcters.'); codeInput.focus(); return; }
+  if (button.value === 'join' && code.length !== 5) { notice(t('notice.codeLength')); codeInput.focus(); return; }
   if (button.disabled || session) return;
   const buttons = [...entry.querySelectorAll('button')];
   buttons.forEach(item => { item.disabled = true; });
@@ -372,24 +391,86 @@ entry.addEventListener('submit', async event => {
     const identity = await credentials();
     connect(await post('/room', { mode: button.value, name, code, avatar, ...identity }));
   }
-  catch (error) { notice(error.message); }
+  catch (error) { notice(problem(error)); }
   finally { buttons.forEach(item => { item.disabled = false; }); }
 });
 
 for (const id of ['start', 'replay']) {
-  byId(id).addEventListener('click', () => action('start').catch(error => notice(error.message)));
+  byId(id).addEventListener('click', () => action('start').catch(error => notice(problem(error))));
 }
 byId('leave').addEventListener('click', async () => {
   try { await action('leave'); }
-  catch (error) { notice(error.message); }
+  catch (error) { notice(problem(error)); }
   reset();
 });
 byId('copy').addEventListener('click', async () => {
   const link = new URL('/', location.href);
   link.searchParams.set('sala', session.code);
-  try { await navigator.clipboard.writeText(link.href); notice('Enllaç de la sala copiat.'); }
-  catch { notice(`Comparteix el codi de sala ${session.code}.`); }
+  try { await navigator.clipboard.writeText(link.href); notice(t('notice.copied')); }
+  catch { notice(t('notice.shareCode', { code: session.code })); }
 });
+
+// Selector d’idioma: desa la preferència i torna a pintar els textos dinàmics.
+const languageButton = byId('language-button');
+const languageMenu = byId('language-menu');
+
+function syncLanguageButton() {
+  byId('language-code').textContent = getLanguage().toUpperCase();
+  for (const option of languageMenu.querySelectorAll('[data-lang]')) {
+    option.setAttribute('aria-checked', String(option.dataset.lang === getLanguage()));
+  }
+}
+
+function closeLanguageMenu() {
+  languageMenu.hidden = true;
+  languageButton.setAttribute('aria-expanded', 'false');
+}
+
+languageButton.addEventListener('click', event => {
+  event.stopPropagation();
+  const opening = languageMenu.hidden;
+  languageMenu.hidden = !opening;
+  languageButton.setAttribute('aria-expanded', String(opening));
+  if (opening) languageMenu.querySelector('[aria-checked="true"]')?.focus();
+});
+
+languageMenu.addEventListener('keydown', event => {
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  const options = [...languageMenu.querySelectorAll('[data-lang]')];
+  const index = options.indexOf(document.activeElement);
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1
+    : (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+  options[next].focus();
+});
+
+document.addEventListener('click', event => {
+  if (!event.target.closest('#language')) closeLanguageMenu();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !languageMenu.hidden) {
+    closeLanguageMenu();
+    languageButton.focus();
+  }
+});
+
+for (const option of languageMenu.querySelectorAll('[data-lang]')) {
+  option.addEventListener('click', () => {
+    setLanguage(option.dataset.lang);
+    closeLanguageMenu();
+    languageButton.focus();
+  });
+}
+
+onLanguageChange(() => {
+  uiKey = null;
+  syncLanguageButton();
+  render();
+  previewAvatar();
+  refreshBalance();
+});
+syncLanguageButton();
+applyTranslations();
 
 function sendMovement() {
   if (!session || state?.phase !== 'playing') return;
@@ -405,7 +486,7 @@ function pick() {
   if (!session || state?.phase !== 'playing') return;
   const me = state.players.find(player => player.id === session.id);
   if (!me) return;
-  action(nearestStation(STATIONS[state.map], me)?.inReach ? 'deliver' : 'collect').catch(error => notice(error.message));
+  action(nearestStation(STATIONS[state.map], me)?.inReach ? 'deliver' : 'collect').catch(error => notice(problem(error)));
 }
 
 function updateKey(key, pressed) {
@@ -464,7 +545,7 @@ function drawLogo() {
 }
 
 drawLogo();
-const accountsReady = startAccounts(notice).catch(() => notice('No s’ha pogut carregar Firebase. Pots jugar com a convidat.'));
+const accountsReady = startAccounts(notice).catch(() => notice(t('notice.firebase')));
 accountsReady.then(() => {
   document.addEventListener('collect-account', refreshBalance);
   window.addEventListener('focus', () => { if (!session) refreshBalance(); });

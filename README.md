@@ -15,6 +15,10 @@ Joc web de recol·lecció per a **2–4 jugadors**, amb quatre escenaris 3D, per
 
 Al centre de cada mapa hi ha sis llocs de retorn fixos. A la granja cada producte té la seva caixa, a la biblioteca cada llibre va a la prestatgeria del seu color i a la fleca cada postre té el seu taulell. A la Lluna porta cada mostra a la plataforma del centre amb el símbol corresponent. A la vinyeta, la fletxa groga indica què portes i la marca verda indica què ja has guardat.
 
+## Idiomes
+
+El menú principal té un selector d’idioma (🌐) amb **Català**, **Español** i **English**. La tria es desa al navegador i tradueix tot el joc: menús, botons, mapes, objectes, avisos i missatges del servidor. Si no hi ha cap preferència desada, s’usa l’idioma del navegador; si no és cap dels tres, es mostra en català.
+
 ## Monedes
 
 Al final de cada partida, el primer lloc rep **20 monedes**, el segon **15**, el tercer **10** i el quart **5**. Els empats comparteixen posició i premi. En solitari, completar la partida dona 20 monedes. El podi mostra el premi i el menú principal mostra el saldo.

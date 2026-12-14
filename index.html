@@ -10,103 +10,115 @@
   <script type="module" src="/client.js"></script>
 </head>
 <body>
-  <canvas id="farm" aria-label="Mapa 3D de Collect"></canvas>
+  <canvas id="farm" aria-label="Mapa 3D de Collect" data-i18n-aria-label="app.mapLabel"></canvas>
   <header class="top">
     <div class="brand"><img class="basket-icon" src="/basket.svg" alt="" width="32" height="32"><span>COLLECT</span></div>
-    <div id="timer" role="timer" aria-label="Temps restant de la ronda" hidden></div>
+    <div id="timer" role="timer" aria-label="Temps restant de la ronda" data-i18n-aria-label="hud.timeLeft" hidden></div>
     <div id="account" hidden>
-      <button id="login" type="button" class="quiet">Inicia sessió</button>
-      <button id="register" type="button" class="secondary">Crea un compte</button>
+      <button id="login" type="button" class="quiet" data-i18n="account.login">Inicia sessió</button>
+      <button id="register" type="button" class="secondary" data-i18n="account.register">Crea un compte</button>
       <strong id="profile" hidden></strong>
-      <button id="logout" type="button" class="quiet" hidden>Tanca la sessió</button>
+      <button id="logout" type="button" class="quiet" hidden data-i18n="account.logout">Tanca la sessió</button>
     </div>
     <div id="room-actions" class="room-actions" hidden>
-      <button id="copy" class="code" type="button" title="Copia l’enllaç de la sala"></button>
-      <span id="solo-badge" class="eyebrow" hidden>MODE DE PROVA</span>
-      <button id="leave" class="quiet" type="button">Surt</button>
+      <button id="copy" class="code" type="button" title="Copia l’enllaç de la sala" data-i18n-title="room.copy"></button>
+      <span id="solo-badge" class="eyebrow" hidden data-i18n="room.soloBadge">MODE DE PROVA</span>
+      <button id="leave" class="quiet" type="button" data-i18n="room.leave">Surt</button>
+    </div>
+    <div id="language" class="language">
+      <button id="language-button" type="button" class="quiet" aria-haspopup="menu" aria-expanded="false" aria-controls="language-menu"
+        aria-label="Canvia l’idioma" title="Canvia l’idioma" data-i18n-aria-label="language.change" data-i18n-title="language.change">
+        <span aria-hidden="true">🌐</span><span id="language-code">CA</span>
+      </button>
+      <ul id="language-menu" class="language-menu" role="menu" aria-label="Idioma" data-i18n-aria-label="language.label" hidden>
+        <li><button type="button" role="menuitemradio" aria-checked="false" data-lang="es" lang="es"><span aria-hidden="true">ES</span> Español</button></li>
+        <li><button type="button" role="menuitemradio" aria-checked="false" data-lang="en" lang="en"><span aria-hidden="true">EN</span> English</button></li>
+        <li><button type="button" role="menuitemradio" aria-checked="true" data-lang="ca" lang="ca"><span aria-hidden="true">CA</span> Català</button></li>
+      </ul>
     </div>
   </header>
 
   <main>
     <section id="welcome" class="intro" aria-labelledby="title">
       <h1 id="title" aria-label="Collect"><canvas width="88" height="21" id="logo" aria-hidden="true"></canvas></h1>
-      <div class="eyebrow">Cursa de recol·lecció</div>
-      <p>Recull cada objecte i porta’l al seu lloc.<br>La primera persona a 50 punts guanya!</p>
+      <div class="eyebrow" data-i18n="home.tagline">Cursa de recol·lecció</div>
+      <p><span data-i18n="home.pitch1">Recull cada objecte i porta’l al seu lloc.</span><br><span data-i18n="home.pitch2">La primera persona a 50 punts guanya!</span></p>
       <form id="entry" class="card entry">
         <div class="wallet-row">
-          <label for="name">El teu nom</label>
+          <label for="name" data-i18n="home.name">El teu nom</label>
           <output id="balance" class="coins" aria-live="polite">…</output>
         </div>
         <div class="name-row">
-          <input id="name" name="name" maxlength="20" autocomplete="nickname" required placeholder="P. ex. Júlia">
+          <input id="name" name="name" maxlength="20" autocomplete="nickname" required placeholder="P. ex. Júlia" data-i18n-placeholder="home.namePlaceholder">
           <button type="button" id="customize" class="secondary" aria-label="Personalitza el personatge"
-            title="Personalitza el personatge" aria-haspopup="dialog" aria-controls="wardrobe"></button>
+            title="Personalitza el personatge" aria-haspopup="dialog" aria-controls="wardrobe"
+            data-i18n-aria-label="account.avatar" data-i18n-title="account.avatar"></button>
         </div>
-        <button class="primary" type="submit" name="mode" value="create">Crea una sala · 2–4 <span aria-hidden="true">▶</span></button>
+        <button class="primary" type="submit" name="mode" value="create"><span data-i18n="home.create">Crea una sala · 2–4</span> <span aria-hidden="true">▶</span></button>
         <div class="join">
-          <label for="code">Codi de sala</label>
+          <label for="code" data-i18n="home.code">Codi de sala</label>
           <div class="join-row">
             <input id="code" name="code" maxlength="5" autocapitalize="characters" spellcheck="false" placeholder="AB123">
-            <button type="submit" name="mode" value="join" class="secondary">Entra</button>
+            <button type="submit" name="mode" value="join" class="secondary" data-i18n="home.join">Entra</button>
           </div>
         </div>
-        <button class="secondary practice" type="submit" name="mode" value="solo" formnovalidate>Prova en solitari</button>
+        <button class="secondary practice" type="submit" name="mode" value="solo" formnovalidate data-i18n="home.solo">Prova en solitari</button>
       </form>
     </section>
 
     <section id="lobby" class="intro" aria-labelledby="lobby-title" hidden>
-      <span class="eyebrow"><span></span> MULTIJUGADOR</span>
-      <h1 id="lobby-title">Sala<br>d’espera<span>.</span></h1>
-      <p>Comparteix el codi amb les persones que vulguin jugar.</p>
+      <span class="eyebrow"><span></span> <span data-i18n="lobby.eyebrow">MULTIJUGADOR</span></span>
+      <h1 id="lobby-title"><span data-i18n="lobby.title1">Sala</span><br><span data-i18n="lobby.title2">d’espera</span><span>.</span></h1>
+      <p data-i18n="lobby.share">Comparteix el codi amb les persones que vulguin jugar.</p>
       <div class="card">
-        <div class="label-row"><h2>Jugadors</h2><span id="player-count"></span></div>
+        <div class="label-row"><h2 data-i18n="lobby.players">Jugadors</h2><span id="player-count"></span></div>
         <ul id="roster" class="roster"></ul>
-        <button id="start" type="button" class="primary">Vota el mapa <span aria-hidden="true">→</span></button>
+        <button id="start" type="button" class="primary"><span data-i18n="lobby.start">Vota el mapa</span> <span aria-hidden="true">→</span></button>
         <p id="lobby-hint" class="hint" aria-live="polite"></p>
       </div>
     </section>
 
     <section id="voting" hidden aria-labelledby="vote-title">
-      <h1 id="vote-title">Vota el mapa</h1>
+      <h1 id="vote-title" data-i18n="vote.title">Vota el mapa</h1>
       <p id="vote-status" role="status"></p>
-      <div id="maps"></div>
+      <div id="maps" aria-label="Mapes disponibles" data-i18n-aria-label="vote.maps"></div>
       <p id="vote-help"></p>
     </section>
 
-    <section id="hud" aria-label="Partida" hidden>
+    <section id="hud" aria-label="Partida" data-i18n-aria-label="hud.label" hidden>
       <div class="hud-row">
         <section class="card targets" aria-labelledby="basket-title">
-          <div class="label-row"><h2 id="basket-title">La teva cistella</h2><span id="round"></span></div>
+          <div class="label-row"><h2 id="basket-title" data-i18n="hud.basket">La teva cistella</h2><span id="round"></span></div>
           <ul id="targets" class="targets-list"></ul>
         </section>
         <section class="card scoreboard" aria-labelledby="score-title">
-          <div class="label-row"><h2 id="score-title">Marcador</h2><span>Fins a 50</span></div>
+          <div class="label-row"><h2 id="score-title" data-i18n="hud.score">Marcador</h2><span data-i18n="hud.goal">Fins a 50</span></div>
           <ul id="scores" class="roster"></ul>
         </section>
       </div>
       <section id="result" class="card result" aria-live="polite" hidden>
-        <span class="eyebrow">FINAL DE LA RONDA</span>
+        <span class="eyebrow" data-i18n="result.roundLabel">FINAL DE LA RONDA</span>
         <h2 id="winner"></h2>
         <p id="result-detail"></p>
       </section>
       <section id="final" aria-labelledby="final-title" hidden>
         <div class="celebration">
-          <div class="eyebrow"><img class="basket-icon" src="/basket.svg" alt="" width="16" height="16"> FINAL DE LA PARTIDA <img class="basket-icon" src="/basket.svg" alt="" width="16" height="16"></div>
+          <div class="eyebrow"><img class="basket-icon" src="/basket.svg" alt="" width="16" height="16"> <span data-i18n="final.label">FINAL DE LA PARTIDA</span> <img class="basket-icon" src="/basket.svg" alt="" width="16" height="16"></div>
           <h2 id="final-title" aria-live="polite"></h2>
-          <ol id="podium" aria-label="Classificació final"></ol>
-          <button id="replay" type="button" class="primary" hidden>Torna a jugar <span aria-hidden="true">↻</span></button>
+          <ol id="podium" aria-label="Classificació final" data-i18n-aria-label="final.podium"></ol>
+          <button id="replay" type="button" class="primary" hidden><span data-i18n="final.replay">Torna a jugar</span> <span aria-hidden="true">↻</span></button>
         </div>
       </section>
       <div id="controls" class="controls">
-        <div class="keyboard"><span><kbd>WASD</kbd> o <kbd>↑↓←→</kbd> Mou-te</span><span><kbd>E</kbd> <span id="key-action">Recull</span></span></div>
-        <div class="touch" aria-label="Controls tàctils">
+        <div class="keyboard"><span><kbd>WASD</kbd> <span data-i18n="hud.or">o</span> <kbd>↑↓←→</kbd> <span data-i18n="hud.move">Mou-te</span></span><span><kbd>E</kbd> <span id="key-action" data-i18n="hud.collect">Recull</span></span></div>
+        <div class="touch" aria-label="Controls tàctils" data-i18n-aria-label="hud.touch">
           <div class="direction">
-            <button type="button" data-key="arrowup" aria-label="Amunt">↑</button>
-            <button type="button" data-key="arrowleft" aria-label="Esquerra">←</button>
-            <button type="button" data-key="arrowdown" aria-label="Avall">↓</button>
-            <button type="button" data-key="arrowright" aria-label="Dreta">→</button>
+            <button type="button" data-key="arrowup" aria-label="Amunt" data-i18n-aria-label="hud.up">↑</button>
+            <button type="button" data-key="arrowleft" aria-label="Esquerra" data-i18n-aria-label="hud.left">←</button>
+            <button type="button" data-key="arrowdown" aria-label="Avall" data-i18n-aria-label="hud.down">↓</button>
+            <button type="button" data-key="arrowright" aria-label="Dreta" data-i18n-aria-label="hud.right">→</button>
           </div>
-          <button type="button" id="touch-pick">Recull</button>
+          <button type="button" id="touch-pick" data-i18n="hud.collect">Recull</button>
         </div>
         <div id="pickup" class="pickup" hidden></div>
       </div>
@@ -114,42 +126,42 @@
   </main>
   <dialog id="auth-dialog" class="card" aria-labelledby="auth-title">
     <form id="auth-form">
-      <h2 id="auth-title">Inicia sessió</h2>
-      <label id="nickname-field">Nom de jugador
-        <input id="nickname" autocomplete="nickname" maxlength="20" placeholder="El nom que veuran els altres">
+      <h2 id="auth-title" data-i18n="account.login">Inicia sessió</h2>
+      <label id="nickname-field"><span data-i18n="auth.nickname">Nom de jugador</span>
+        <input id="nickname" autocomplete="nickname" maxlength="20" placeholder="El nom que veuran els altres" data-i18n-placeholder="auth.nicknamePlaceholder">
       </label>
-      <label>Correu electrònic
+      <label><span data-i18n="auth.email">Correu electrònic</span>
         <input type="email" id="email" autocomplete="username" required>
       </label>
-      <label>Contrasenya
+      <label><span data-i18n="auth.password">Contrasenya</span>
         <input type="password" id="password" autocomplete="current-password" required>
       </label>
       <p id="auth-error" role="alert"></p>
-      <button type="submit" id="auth-submit" class="primary">Inicia sessió</button>
+      <button type="submit" id="auth-submit" class="primary" data-i18n="account.login">Inicia sessió</button>
       <button type="button" id="auth-switch"></button>
-      <button type="button" aria-label="Tanca" id="auth-close">×</button>
+      <button type="button" aria-label="Tanca" data-i18n-aria-label="auth.close" id="auth-close">×</button>
     </form>
   </dialog>
 
   <dialog id="wardrobe" class="card" aria-labelledby="wardrobe-title">
-    <h2 id="wardrobe-title">El teu personatge</h2>
+    <h2 id="wardrobe-title" data-i18n="wardrobe.title">El teu personatge</h2>
     <form id="appearance">
       <div class="studio">
         <div class="portrait">
-          <button type="button" id="turn-left" aria-label="Gira a l’esquerra">◀</button>
-          <canvas id="portrait" width="180" height="160" aria-label="Previsualització 3D"></canvas>
-          <button type="button" id="turn-right" aria-label="Gira a la dreta">▶</button>
+          <button type="button" id="turn-left" aria-label="Gira a l’esquerra" data-i18n-aria-label="account.turnLeft">◀</button>
+          <canvas id="portrait" width="180" height="160" aria-label="Previsualització 3D" data-i18n-aria-label="account.preview"></canvas>
+          <button type="button" id="turn-right" aria-label="Gira a la dreta" data-i18n-aria-label="account.turnRight">▶</button>
         </div>
         <div class="choices">
-          <fieldset id="animal"><legend>Models</legend></fieldset>
-          <fieldset id="accessory"><legend>Accessoris</legend></fieldset>
-          <fieldset id="outfit"><legend>Roba</legend></fieldset>
-          <fieldset id="fur"><legend>Color del personatge</legend>
-            <div id="wheel" tabindex="0" role="group" aria-label="Roda de color. Fes servir les fletxes per moure el selector.">
+          <fieldset id="animal"><legend data-i18n="wardrobe.models">Models</legend></fieldset>
+          <fieldset id="accessory"><legend data-i18n="wardrobe.accessories">Accessoris</legend></fieldset>
+          <fieldset id="outfit"><legend data-i18n="wardrobe.outfits">Roba</legend></fieldset>
+          <fieldset id="fur"><legend data-i18n="wardrobe.furColor">Color del personatge</legend>
+            <div id="wheel" tabindex="0" role="group" aria-label="Roda de color. Fes servir les fletxes per moure el selector." data-i18n-aria-label="wardrobe.wheel">
               <i id="cursor"></i>
             </div>
             <div class="tint">
-              <label for="brightness">Lluminositat</label>
+              <label for="brightness" data-i18n="wardrobe.brightness">Lluminositat</label>
               <input type="range" id="brightness" min="0" max="255" value="255">
               <output id="hex" for="brightness"></output>
               <input type="hidden" name="fur" id="fur-color">
@@ -158,8 +170,8 @@
         </div>
       </div>
       <div class="wardrobe-actions">
-        <button type="button" id="cancel-avatar" class="secondary">Cancel·la</button>
-        <button type="submit" class="primary">Desa els canvis</button>
+        <button type="button" id="cancel-avatar" class="secondary" data-i18n="wardrobe.cancel">Cancel·la</button>
+        <button type="submit" class="primary" data-i18n="wardrobe.save">Desa els canvis</button>
       </div>
     </form>
   </dialog>

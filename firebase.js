@@ -20,8 +20,8 @@ export function webConfig(env) {
 // El testimoni i el correu electrònic no formen part de l’estat de la partida.
 export async function playerIdentity(config, token, guestName, request = fetch) {
   if (token === undefined) return { name: guestName };
-  const invalid = { status: 401, error: 'La sessió no és vàlida. Torna a iniciar sessió.' };
-  const unavailable = { status: 503, error: 'No s’ha pogut contactar amb Firebase. Torna-ho a provar.' };
+  const invalid = { status: 401, code: 'error.session', error: 'La sessió no és vàlida. Torna a iniciar sessió.' };
+  const unavailable = { status: 503, code: 'error.firebase', error: 'No s’ha pogut contactar amb Firebase. Torna-ho a provar.' };
   if (!config.apiKey) return unavailable;
   if (typeof token !== 'string' || !token) return invalid;
   try {

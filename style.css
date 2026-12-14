@@ -25,6 +25,26 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .room-actions button { padding: 8px 13px; border-radius: 2px; color: var(--cream); min-height: 39px; }
 .code { border: 1px solid #dfc59265; background: #39284f; font-weight: 800; letter-spacing: .1em; }
 .quiet { border: 1px solid transparent; background: #f6e1ab13; }
+.language { position: relative; margin-left: auto; }
+#language-button {
+  display: flex; align-items: center; gap: 7px; padding: 8px 11px; min-height: 39px;
+  border: 2px solid #9b82bd; background: #201838ed; color: var(--cream); font-weight: bold;
+}
+#language-button:hover { background: #39284f; }
+#language-code { letter-spacing: .08em; }
+.language-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 4; margin: 0; padding: 4px;
+  list-style: none; min-width: 156px; background: #201838f5; border: 2px solid #9b82bd;
+  box-shadow: 0 0 0 3px #150e27, 5px 7px #110d24aa;
+}
+.language-menu button {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px;
+  border: 0; background: none; color: var(--cream); text-align: left;
+}
+.language-menu button:hover, .language-menu button:focus-visible { background: #43305e; }
+.language-menu button[aria-checked="true"] { color: var(--yellow); }
+.language-menu button[aria-checked="true"]::after { content: "✓"; margin-left: auto; }
+.language-menu button span { color: #ac9dc3; font-size: .72rem; letter-spacing: .08em; }
 main { position: relative; }
 .intro { width: min(364px, 39vw); margin: clamp(10px, 7vh, 85px) 0 36px 8vw; }
 .eyebrow { color: var(--yellow); font-weight: bold; font-size: .9rem; text-transform: uppercase; letter-spacing: .13em; text-shadow: 2px 2px #271335; }
@@ -90,6 +110,8 @@ body:not(.in-game) .brand { visibility: hidden; }
 }
 @media (max-width: 719px) {
   .top { padding: 13px 15px; }
+  #language-button { padding: 7px 9px; min-height: 36px; }
+  .language-menu { min-width: 140px; }
   body:not(.in-game) #farm { height: 47svh; position: absolute; }
   body:not(.in-game)::after { background: linear-gradient(transparent 31svh, #161127 47svh); position: absolute; }
   body:not(.in-game) .top { position: absolute; width: 100%; }

@@ -1,5 +1,6 @@
 import { interior, collectible } from './interiors.js';
 import { MAPS, STATIONS, DELIVERY_RADIUS, COLORS, randomFrom, normalizeAvatar } from './farm.js';
+import { t, itemName } from './i18n.js';
 import { characterModel, crop, deliveryStation } from './models.js';
 import { landscape } from './landscape.js';
 import { renderer } from './render.js';
@@ -191,7 +192,7 @@ export function createScene(canvas, getGame) {
         const height = map === 'library' ? 2.03 : map === 'bakery' ? 1.16 : 0.83;
         const lift = done ? (map === 'library' ? 0.77 : height) : height + 0.22 + 0.09*Math.sin(time/300+x);
         collectible(faces,type,x,z-1,lift);
-        if (state.targets.includes(type)) stations.push({ x,z,active,done,height,name:item.name });
+        if (state.targets.includes(type)) stations.push({ x,z,active,done,height,name:itemName(type) });
       }
       for (const item of state.items) {
         if (viewer.collected.includes(item.type)) continue;
@@ -240,13 +241,13 @@ export function createScene(canvas, getGame) {
         ctx.fillRect(u-3,v+offset,7,2);
         ctx.fillRect(u-1,v+2+offset,3,2);
         if (Math.hypot(item.x-focus.x,item.z-focus.z)<3.2) {
-          label(item.x,2.6,item.z,MAPS[map].items[item.type].name,false);
+          label(item.x,2.6,item.z,itemName(item.type),false);
         }
       }
       for (const player of actors) {
         if (player.id!==id) label(player.x,2.65,player.z,player.name,false);
       }
-      label(focus.x,2.8,focus.z,'TU',true);
+      label(focus.x,2.8,focus.z,t('scene.you'),true);
     }
   }
   requestAnimationFrame(frame);

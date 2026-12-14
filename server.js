@@ -62,6 +62,7 @@ for (const [file, type] of Object.entries({
   'index.html': 'text/html', 'style.css': 'text/css', 'client.js': 'text/javascript',
   'render.js': 'text/javascript', 'models.js': 'text/javascript', 'landscape.js': 'text/javascript',
   'auth.js': 'text/javascript', 'color.js': 'text/javascript', 'moon.js': 'text/javascript', 'interiors.js': 'text/javascript', 'scene.js': 'text/javascript', 'farm.js': 'text/javascript',
+  'i18n.js': 'text/javascript',
 })) {
   const content = await readFile(new URL(file, import.meta.url));
   assets.set(file === 'index.html' ? '/' : `/${file}`, { content, type });
@@ -74,6 +75,11 @@ const expiry = 12000;
 function send(response, status, data) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(data));
+}
+
+// El client tradueix el missatge a partir del codi; el text català queda com a reserva.
+function fail(response, status, code, error) {
+  return send(response, status, { error, code });
 }
 
 function broadcast(room) {
@@ -140,42 +146,43 @@ const server = createServer(async (request, response) => {
   }
 
   if (request.method !== 'POST' || !['/room', '/action', '/balance'].includes(pathname)) {
-    return send(response, 404, { error: 'Pàgina inexistent.' });
+    return fail(response, 404, 'error.notFound', 'Pàgina inexistent.');
   }
   if (!request.headers['content-type']?.startsWith('application/json')) {
-    return send(response, 415, { error: 'Format incorrecte.' });
+    return fail(response, 415, 'error.format', 'Format incorrecte.');
   }
 
   let data;
   try { data = await readJson(request); }
-  catch { return send(response, 400, { error: 'Missatge incorrecte.' }); }
+  catch { return fail(response, 400, 'error.badMessage', 'Missatge incorrecte.'); }
 
   if (pathname === '/room' || pathname === '/balance') {
     if (!wallets) {
-      const error = status.state === 'error'
-        ? 'Moneder no disponible (' + status.reason + ').'
-        : 'Connectant amb el moneder. Torna-ho a provar en uns segons.';
-      return send(response, 503, { error });
+      return status.state === 'error'
+        ? fail(response, 503, 'error.walletUnavailable', 'Moneder no disponible (' + status.reason + ').')
+        : fail(response, 503, 'error.walletConnecting', 'Connectant amb el moneder. Torna-ho a provar en uns segons.');
     }
     const solo = data.mode === 'solo';
     const enteredName = typeof data.name === 'string' ? data.name.trim().slice(0, 20) : '';
     const identity = await playerIdentity(firebase, data.idToken, enteredName);
-    if (identity.error) return send(response, identity.status, { error: identity.error });
+    if (identity.error) {
+      return fail(response, identity.status, identity.code ?? 'error.session', identity.error);
+    }
     const account = walletAccount(identity, data.guestId);
-    if (!account) return send(response, 400, { error: 'Actualitza la pàgina per obrir el moneder.' });
+    if (!account) return fail(response, 400, 'error.refresh', 'Actualitza la pàgina per obrir el moneder.');
     if (pathname === '/balance') {
       try {
         return send(response, 200, { balance: await wallets.balance(account) });
       } catch (error) {
         console.error('Error de consulta del moneder', error.code ?? 'unknown');
-        return send(response, 503, { error: 'No s’ha pogut consultar el saldo.' });
+        return fail(response, 503, 'error.balance', 'No s’ha pogut consultar el saldo.');
       }
     }
     const name = identity.name || (solo ? 'Granger' : '');
-    if (!name) return send(response, 400, { error: 'Escriu el teu nom.' });
+    if (!name) return fail(response, 400, 'error.name', 'Escriu el teu nom.');
     let room;
     if (data.mode === 'create' || solo) {
-      if (rooms.size >= 300) return send(response, 503, { error: 'El servidor és ple. Torna-ho a provar.' });
+      if (rooms.size >= 300) return fail(response, 503, 'error.serverFull', 'El servidor és ple. Torna-ho a provar.');
       let code;
       do { code = Array.from({ length: 5 }, () => alphabet[randomInt(alphabet.length)]).join(''); }
       while (rooms.has(code));
@@ -183,15 +190,19 @@ const server = createServer(async (request, response) => {
       rooms.set(code, room);
     } else if (data.mode === 'join') {
       room = rooms.get(typeof data.code === 'string' ? data.code.trim().toUpperCase() : '');
-      if (!room || room.solo) return send(response, 404, { error: 'No hem trobat aquesta sala.' });
+      if (!room || room.solo) return fail(response, 404, 'error.roomNotFound', 'No hem trobat aquesta sala.');
     } else {
-      return send(response, 400, { error: 'Tria si vols crear una sala o entrar-hi.' });
+      return fail(response, 400, 'error.mode', 'Tria si vols crear una sala o entrar-hi.');
     }
     if (room.players.some(member => member.account === account)) {
-      return send(response, 409, { error: 'Aquest compte ja és a la sala.' });
+      return fail(response, 409, 'error.accountInRoom', 'Aquest compte ja és a la sala.');
     }
     const player = addPlayer(room, name, data.avatar);
-    if (!player) return send(response, 409, { error: room.phase === 'lobby' ? 'La sala és plena.' : 'La partida ja ha començat.' });
+    if (!player) {
+      return room.phase === 'lobby'
+        ? fail(response, 409, 'error.roomFull', 'La sala és plena.')
+        : fail(response, 409, 'error.started', 'La partida ja ha començat.');
+    }
     player.expires = Date.now() + expiry;
     player.account = account;
     player.sequence = 0;
@@ -202,13 +213,13 @@ const server = createServer(async (request, response) => {
 
   const room = rooms.get(data.code);
   const player = room?.players.find(member => member.token === data.token);
-  if (!player) return send(response, 404, { error: 'La teva plaça a la sala ha caducat.' });
+  if (!player) return fail(response, 404, 'error.expired', 'La teva plaça a la sala ha caducat.');
 
   if (data.action === 'start') {
-    if (!beginVote(room, player)) return send(response, 409, { error: 'Calen dos jugadors i que l’amfitrió iniciï la partida.' });
+    if (!beginVote(room, player)) return fail(response, 409, 'error.start', 'Calen dos jugadors i que l’amfitrió iniciï la partida.');
     broadcast(room);
   } else if (data.action === 'vote') {
-    if (!castVote(room, player, data.map)) return send(response, 409, { error: 'El vot no és vàlid o la votació ha acabat.' });
+    if (!castVote(room, player, data.map)) return fail(response, 409, 'error.vote', 'El vot no és vàlid o la votació ha acabat.');
     broadcast(room);
   } else if (data.action === 'move') {
     if (room.phase === 'playing' && data.round === room.round && Number.isSafeInteger(data.sequence) && data.sequence > player.sequence) {
@@ -223,7 +234,7 @@ const server = createServer(async (request, response) => {
         try {
           await deliverItem(room, player, Date.now(), wallets.award);
         } catch {
-          return send(response, 503, { error: 'No s’han pogut desar les monedes. Torna a prémer Guarda.' });
+          return fail(response, 503, 'error.walletSave', 'No s’han pogut desar les monedes. Torna a prémer Guarda.');
         }
       } else {
         collectCrop(room, player);
@@ -233,7 +244,7 @@ const server = createServer(async (request, response) => {
   } else if (data.action === 'leave') {
     disconnect(room, player);
   } else {
-    return send(response, 400, { error: 'Acció desconeguda.' });
+    return fail(response, 400, 'error.unknown', 'Acció desconeguda.');
   }
   return send(response, 200, { ok: true });
 });

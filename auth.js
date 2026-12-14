@@ -1,3 +1,5 @@
+import { t, getLanguage, onLanguageChange } from './i18n.js';
+
 const element = id => document.getElementById(id);
 const form = element('auth-form');
 const dialog = element('auth-dialog');
@@ -10,21 +12,27 @@ let registering = false;
 let busy = false;
 let auth;
 let sdk;
+let currentUser;
+
+onLanguageChange(code => {
+  if (auth) auth.languageCode = code;
+  if (currentUser) element('profile').textContent = currentUser.displayName || t('account.active');
+});
 
 function message(error) {
   const errors = {
-    'auth/invalid-email': 'Revisa el correu electrònic.',
-    'auth/email-already-in-use': 'Aquest correu ja té un compte. Prova d’iniciar sessió.',
-    'auth/weak-password': 'Tria una contrasenya més llarga.',
-    'auth/password-does-not-meet-requirements': 'La contrasenya ha de complir els requisits del projecte.',
-    'auth/too-many-requests': 'Massa intents. Torna-ho a provar més tard.',
-    'auth/network-request-failed': 'Revisa la connexió i torna-ho a provar.',
-    'auth/operation-not-allowed': 'Cal activar el registre amb correu i contrasenya a Firebase.',
+    'auth/invalid-email': 'auth.errorEmail',
+    'auth/email-already-in-use': 'auth.errorEmailUsed',
+    'auth/weak-password': 'auth.errorWeak',
+    'auth/password-does-not-meet-requirements': 'auth.errorRequirements',
+    'auth/too-many-requests': 'auth.errorTooMany',
+    'auth/network-request-failed': 'auth.errorNetwork',
+    'auth/operation-not-allowed': 'auth.errorNotAllowed',
   };
   if (['auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password','auth/user-not-found'].includes(error.code)) {
-    return 'El correu o la contrasenya són incorrectes.';
+    return t('auth.errorCredentials');
   }
-  return errors[error.code] ?? 'No s’ha pogut accedir al compte. Torna-ho a provar.';
+  return t(errors[error.code] ?? 'auth.errorGeneric');
 }
 
 function setMode(create) {
@@ -33,22 +41,23 @@ function setMode(create) {
   nickname.required = create;
   password.autocomplete = create ? 'new-password' : 'current-password';
   password.minLength = create ? 6 : 1;
-  password.placeholder = create ? 'Mínim 6 caràcters' : '';
+  password.placeholder = create ? t('auth.passwordMin') : '';
   password.value = '';
   errorText.textContent = '';
-  submit.textContent = create ? 'Crea un compte' : 'Inicia sessió';
+  submit.textContent = create ? t('account.register') : t('account.login');
   element('auth-title').textContent = submit.textContent;
-  element('auth-switch').textContent = create ? 'Ja tinc un compte' : 'Crea un compte';
+  element('auth-switch').textContent = create ? t('auth.switchToLogin') : t('account.register');
 }
 
 function showUser(user) {
+  currentUser = user;
   element('login').hidden = Boolean(user);
   element('register').hidden = Boolean(user);
   element('logout').hidden = !user;
   element('profile').hidden = !user;
-  element('profile').textContent = user?.displayName || 'Compte actiu';
+  element('profile').textContent = user?.displayName || t('account.active');
   const name = element('name');
-  if (user) name.value = user.displayName || name.value || 'Granger';
+  if (user) name.value = user.displayName || name.value || t('default.name');
   else if (name.readOnly) name.value = '';
   name.readOnly = Boolean(user?.displayName);
   element('account').hidden = false;
@@ -72,7 +81,7 @@ export async function startAccounts(notice) {
   ]);
   sdk = authModule;
   auth = sdk.getAuth(app.initializeApp(config));
-  auth.languageCode = 'ca';
+  auth.languageCode = getLanguage();
   await auth.authStateReady();
   sdk.onAuthStateChanged(auth, user => {
     if (!busy) showUser(user);
@@ -96,7 +105,7 @@ export async function startAccounts(notice) {
     if (busy) return;
     const displayName = nickname.value.trim();
     if (registering && !displayName) {
-      errorText.textContent = 'Escriu el nom de jugador.';
+      errorText.textContent = t('auth.nameRequired');
       return;
     }
     setBusy(true);
@@ -108,7 +117,7 @@ export async function startAccounts(notice) {
         try {
           await sdk.updateProfile(user, { displayName });
         } catch {
-          notice('Compte creat. Escriu el nom de jugador al menú perquè no s’ha pogut desar.');
+          notice(t('auth.created'));
         }
       }
       showUser(user);
