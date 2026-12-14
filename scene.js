@@ -115,10 +115,10 @@ export function createScene(canvas, getGame) {
   function label(x,y,z,text,highlight) {
     const [u,v,inverse] = project([x,y,z]);
     if (inverse <= 0) return;
-    ctx.font = 'bold 10px monospace';
+    ctx.font = '10px "Pixel Digivolve", monospace';
     const width = Math.ceil(ctx.measureText(text).width)+8;
     ctx.fillStyle = highlight ? '#8effc6' : '#241a38';
-    ctx.fillRect(u-Math.floor(width/2),v-7,width,14);
+    ctx.fillRect(u-Math.floor(width/2),v-8,width,16);
     ctx.textAlign = 'center';
     ctx.fillStyle = highlight ? '#18152f' : '#ffefd4';
     ctx.fillText(text,u,v+3);

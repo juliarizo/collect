@@ -528,30 +528,6 @@ try {
   const saved = JSON.parse(sessionStorage.getItem(sessionKey));
   if (saved && (!invitedCode || saved.code === invitedCode)) connect(saved);
 } catch { sessionStorage.removeItem(sessionKey); }
-// Logotip de set files, dibuixat píxel a píxel.
-function drawLogo() {
-  const letters = {
-    C: [15, 16, 16, 16, 16, 16, 15],
-    O: [14, 17, 17, 17, 17, 17, 14],
-    L: [16, 16, 16, 16, 16, 16, 31],
-    E: [31, 16, 16, 30, 16, 16, 31],
-    T: [31, 4, 4, 4, 4, 4, 4],
-  };
-  const ctx = byId('logo').getContext('2d');
-  for (const offset of [4, 2, 0]) {
-    [...'COLLECT'].forEach((letter, i) => {
-      letters[letter].forEach((bits, row) => {
-        ctx.fillStyle = offset === 4 ? '#2d143e' : offset === 2 ? '#b03773'
-          : ['#fffde1','#ffefaa','#ffe092','#ffca86','#ffaf83','#ff947e','#ff8093'][row];
-        for (let col = 0; col < 5; col++) {
-          if (bits & (16 >> col)) ctx.fillRect(1+i*12+col*2+Math.floor((6-row)/2),row*2+offset,3,2);
-        }
-      });
-    });
-  }
-}
-
-drawLogo();
 const accountsReady = startAccounts(notice).catch(() => notice(t('notice.firebase')));
 accountsReady.then(() => {
   document.addEventListener('collect-account', () => {

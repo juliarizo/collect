@@ -23,6 +23,12 @@ try {
   await page.route('**/firebase-config',route=>route.fulfill({json:{}}));
   await page.addInitScript(id=>sessionStorage.setItem('collect.guestWallet',id),guest);
   await page.goto('http://127.0.0.1:39008/');
+  const fonts = await page.evaluate(async () => {
+    const regular = await document.fonts.load('16px "Pixel Digivolve"', 'Àngels i col·lecció');
+    const italic = await document.fonts.load('italic 48px "Pixel Digivolve"', 'COLLECT');
+    return [regular.length,italic.length,document.documentElement.scrollWidth];
+  });
+  assert.deepEqual(fonts,[1,1,360]);
   await page.click('#open-shop');
   await page.click('#products [data-id="mint"]');
   await page.click('#purchase');

@@ -85,3 +85,7 @@ Sense la variable privada es conserva el funcionament anterior amb SQLite. En ac
 
 - El servidor conserva les sales en memòria mentre el procés està engegat.
 - Executa `npm test` per verificar les regles de partida.
+
+## Tipografia
+
+Pixel Digivolve i Pixel Digivolve Italic, de Neale Davidson (Pixel Sagas), incrustades al web. La llicència permet l’ús personal no comercial. Per a ús comercial cal adquirir la llicència a [Pixel Sagas](https://www.pixelsagas.com/).
