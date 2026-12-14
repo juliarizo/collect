@@ -5,8 +5,3 @@ node_modules/
 .env.*
 *firebase-adminsdk*.json
 serviceAccount*.json
-
-/android/Collect.apk*
-*.jks
-*.keystore
-*.p12

@@ -30,8 +30,6 @@ const catalan = {
   'home.code': 'Codi de sala',
   'home.join': 'Entra',
   'home.solo': 'Prova en solitari',
-  'home.android': 'Descarrega per a Android',
-  'home.windows': 'Descarrega per a Windows',
 
   'wallet.coins': '{n} monedes',
   'wallet.unavailable': 'Saldo no disponible',
@@ -249,8 +247,6 @@ const spanish = {
   'home.code': 'Código de sala',
   'home.join': 'Entrar',
   'home.solo': 'Juega en solitario',
-  'home.android': 'Descargar para Android',
-  'home.windows': 'Descargar para Windows',
 
   'wallet.coins': '{n} monedas',
   'wallet.unavailable': 'Saldo no disponible',
@@ -468,8 +464,6 @@ const english = {
   'home.code': 'Room code',
   'home.join': 'Join',
   'home.solo': 'Play solo',
-  'home.android': 'Download for Android',
-  'home.windows': 'Download for Windows',
 
   'wallet.coins': '{n} coins',
   'wallet.unavailable': 'Balance unavailable',

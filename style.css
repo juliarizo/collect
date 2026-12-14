@@ -440,27 +440,3 @@ body.finished {
   clip-path: polygon(20% 0,80% 0,80% 12%,100% 12%,100% 88%,80% 88%,80% 100%,20% 100%,20% 88%,0 88%,0 12%,20% 12%);
 }
 #podium .coins { justify-self: center; margin-top: 8px; font-size: clamp(.95rem, 2vw, 1.4rem); }
-
-.game-download {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 48px;
-  margin-top: 16px;
-  padding: 8px 10px;
-  background: #201838f5;
-  color: var(--yellow);
-  border: 2px solid currentColor;
-  box-shadow: 3px 4px #150e27;
-  font-size: .88rem;
-  font-weight: bold;
-  text-decoration: none;
-  text-align: center;
-}
-.game-download small { background: #7efac3; color: #18132d; padding: 3px 5px; }
-.game-download:hover { background: #342853; }
-.game-download:focus-visible { outline: 3px solid #fd82ae; outline-offset: 3px; }
-.game-download + .game-download { margin-top: 10px; }
-#windows-download { color: #a4d6ff; }
-#windows-download small { background: #a4d6ff; }

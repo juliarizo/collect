@@ -4,18 +4,6 @@
 
 Joc web de recol·lecció per a **2–4 jugadors**, amb quatre escenaris 3D, personatges personalitzables i una càmera que segueix el jugador. Cada sala vota l’escenari i comparteix el mapa, els objectes, les posicions dels jugadors i el marcador.
 
-## Windows
-
-[Descarrega Collect.exe](https://collect-production-ad12c399.up.railway.app/Collect.exe) o prem **Descarrega per a Windows** al menú principal del web. L’executable portàtil obre el joc en una finestra d’Edge o Chrome. Si no els troba, utilitza el navegador predeterminat. Cal connexió a internet. Aquesta versió no té signatura digital de Windows.
-
-GitHub Actions compila `windows/Collect.cs` amb .NET Framework i comprova l’obertura del joc. Per publicar una nova versió del llançador, substitueix `Collect.exe` a l’arrel pel fitxer verificat. Els canvis del joc web es carreguen directament.
-
-## Android
-
-[Descarrega Collect per a Android](https://collect-production-ad12c399.up.railway.app/Collect.apk) o prem **Descarrega per a Android** al menú principal del web. Cal Android 8 o posterior, WebView actualitzat i connexió a internet. L’app obre el mateix joc de Railway i permet compartir sales amb els jugadors del web. Inicia sessió amb el mateix compte per recuperar les monedes.
-
-L’APK de prova està signat amb una clau temporal. Les actualitzacions web es carreguen directament. Per instal·lar una nova compilació amb una signatura diferent cal desinstal·lar l’anterior. Per mantenir la signatura entre versions, executa `bash android/build.sh` amb `ANDROID_HOME`, `COLLECT_KEYSTORE` (ruta absoluta) i `STORE_PASSWORD` definits fora del repositori. Calen JDK 17 i Android SDK 35 amb Build Tools 35.0.0. GitHub Actions verifica l’APK de prova. Per publicar-lo, copia el fitxer verificat a `Collect.apk` a l’arrel del repositori.
-
 ## Com jugar
 
 1. Obre el joc i inicia sessió o escriu el teu nom per jugar com a convidat.
