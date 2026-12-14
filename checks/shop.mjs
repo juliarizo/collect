@@ -49,6 +49,22 @@ try {
   await page.click('[data-id="banana"]');
   assert.ok(await page.isDisabled('#purchase'));
   assert.ok((await page.innerText('#shop-balance')).startsWith('10'));
+
+  await page.click('#close-shop');
+  await page.fill('#name','Pou');
+  await page.click('#entry [value="create"]');
+  await page.waitForSelector('#copy:visible');
+  await page.click('#language-button');
+  await page.click('[data-lang="en"]');
+  for (const [width,height] of [[1235,659],[1280,800],[720,480],[360,740],[320,568]]) {
+    await page.setViewportSize({width,height});
+    const [actions,lobby,language] = await Promise.all(
+      ['#room-actions','#lobby','#language-button'].map(selector=>page.locator(selector).boundingBox())
+    );
+    assert.ok(actions.x >= 0 && actions.x + actions.width <= language.x, String(width));
+    assert.ok(actions.x >= lobby.x + lobby.width || actions.y + actions.height <= lobby.y ||
+      actions.y + actions.height <= (await page.locator('#lobby .eyebrow').boundingBox()).y, String(width));
+  }
 } finally {
   await browser?.close();
   server.kill();
