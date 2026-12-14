@@ -56,6 +56,7 @@ function walletAccount(identity, guestId) {
   if (typeof guestId === 'string' && /^[a-f0-9]{64}$/.test(guestId)) return 'guest:' + guestId;
   return null;
 }
+const apk = await readFile(new URL('./Collect.apk', import.meta.url));
 const assets = new Map();
 for (const [file, type] of Object.entries({
   'basket.svg': 'image/svg+xml',
@@ -112,6 +113,16 @@ async function readJson(request) {
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   const { pathname } = url;
+  if (pathname === '/Collect.apk' && (request.method === 'GET' || request.method === 'HEAD')) {
+    response.writeHead(200, {
+      'Content-Type': 'application/vnd.android.package-archive',
+      'Content-Disposition': 'attachment; filename="Collect.apk"',
+      'Content-Length': apk.length,
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return response.end(request.method === 'HEAD' ? undefined : apk);
+  }
   if (request.method === 'GET' && pathname === '/wallet-status') {
     const info = credentials ? { ...status, project: firebase.projectId, database: '(default)' } : status;
     return send(response, 200, info);

@@ -440,3 +440,24 @@ body.finished {
   clip-path: polygon(20% 0,80% 0,80% 12%,100% 12%,100% 88%,80% 88%,80% 100%,20% 100%,20% 88%,0 88%,0 12%,20% 12%);
 }
 #podium .coins { justify-self: center; margin-top: 8px; font-size: clamp(.95rem, 2vw, 1.4rem); }
+
+#android-download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 8px 10px;
+  background: #201838f5;
+  color: var(--yellow);
+  border: 2px solid currentColor;
+  box-shadow: 3px 4px #150e27;
+  font-size: .88rem;
+  font-weight: bold;
+  text-decoration: none;
+  text-align: center;
+}
+#android-download small { background: #7efac3; color: #18132d; padding: 3px 5px; }
+#android-download:hover { background: #342853; }
+#android-download:focus-visible { outline: 3px solid #fd82ae; outline-offset: 3px; }

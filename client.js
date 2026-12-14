@@ -9,6 +9,7 @@ import { createScene, cropIcon, drawPortrait, mapPreview } from './scene.js';
 
 const byId = id => document.getElementById(id);
 const entry = byId('entry');
+byId('android-download').hidden = navigator.userAgent.includes('CollectAndroid/');
 const codeInput = byId('code');
 const movement = new Set();
 const keys = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright']);
