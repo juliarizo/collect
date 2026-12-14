@@ -27,3 +27,21 @@ test('els saldos són persistents, independents i cada partida només es paga un
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('les compres de SQLite són persistents i no permeten gastar més del saldo', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'collect-store-'));
+  let wallets = openWallets(directory);
+  try {
+    wallets.award('test',[{account:'a',coins:20}]);
+    wallets.buy('a','heart',20);
+    wallets.close();
+    wallets = openWallets(directory);
+    wallets.award('next',[{account:'a',coins:20}]);
+    assert.deepEqual(wallets.buy('a','heart',20),{balance:20,owned:['heart']});
+    assert.deepEqual(wallets.buy('a','banana',40),{balance:20,owned:['heart']});
+    assert.deepEqual(wallets.profile('b'),{balance:0,owned:[]});
+  } finally {
+    wallets.close();
+    rmSync(directory,{recursive:true,force:true});
+  }
+});

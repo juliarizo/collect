@@ -1,7 +1,7 @@
 import { interior, collectible } from './interiors.js';
-import { MAPS, STATIONS, DELIVERY_RADIUS, COLORS, randomFrom, normalizeAvatar } from './farm.js';
+import { SHOP, MAPS, STATIONS, DELIVERY_RADIUS, COLORS, randomFrom, normalizeAvatar } from './farm.js';
 import { t, itemName } from './i18n.js';
-import { characterModel, crop, deliveryStation } from './models.js';
+import { model, characterModel, crop, deliveryStation } from './models.js';
 import { landscape } from './landscape.js';
 import { renderer } from './render.js';
 import { lunarLandscape, spaceSky } from './moon.js';
@@ -11,11 +11,32 @@ function buildWorld(map,seed,preview) {
   return map === 'farm' ? landscape(seed,preview) : interior(map,seed);
 }
 
+// Les partícules queden al punt on el jugador ha trepitjat.
+function particle(faces, aura, x, z, age, index) {
+  const color = SHOP[aura].color;
+  const {face,oval} = model(faces,x,0.095+age*0.24,z,1-age*0.86,index*1.9+age);
+  if (aura === 'stars') {
+    const tip = i => {
+      const r = i%2 ? 0.13 : 0.35;
+      return [Math.sin(i*Math.PI/5)*r,0,Math.cos(i*Math.PI/5)*r];
+    };
+    for (let i=0;i<10;i++) face(color,[[0,0.06,0],tip(i),tip(i+1)],i%2 ? 40 : 31);
+  } else if (aura === 'leaves') {
+    for (const s of [-1,1]) face(s>0 ? color : '#35c075',[[0,0,-0.37],[s*0.21,0,0.08],[0,0,0.36]],36);
+  } else {
+    oval(0,0,0,0.26,0.26,color);
+    oval(0,0.015,0,0.12,0.12,'#fff5dc');
+  }
+}
+
 export function drawPortrait(canvas, avatar, angle, playerColor) {
   const screen = renderer(canvas, Boolean(playerColor));
   const faces = [];
-  screen.begin({ x:0, y:1.65, z:4.4, pitch:0.13, zoom:1.65 },360,320);
+  screen.begin({ x:0, y:1.65, z:4.4, pitch:0.13, zoom:avatar.accessory === 'angel' || avatar.accessory === 'butterfly' ? 1.48 : 1.65 },360,320);
   if (!playerColor) screen.clear('#34264f');
+  if (!playerColor && avatar.aura && avatar.aura !== 'none') {
+    for (let i=0;i<6;i++) particle(faces,avatar.aura,(i-2.5)*0.42,0.29+0.14*(i%2),0.24+i*0.08,i);
+  }
   characterModel(faces,0,0,playerColor ?? COLORS[0],900,false,angle,avatar);
   screen.draw(faces);
   screen.present();
@@ -138,6 +159,14 @@ export function createScene(canvas, getGame) {
         const blend = 1-Math.exp(-elapsed/73);
         pos.x += dx*blend;
         pos.z += dz*blend;
+        const aura = player.avatar?.aura;
+        if (aura && aura !== 'none') {
+          pos.trail = (pos.trail ?? []).filter(mark=>time-mark.born < 850);
+          const last = pos.trail.at(-1);
+          if (moving && (!last || Math.hypot(pos.x-last.x,pos.z-last.z)>0.42)) {
+            pos.trail.push({x:pos.x,z:pos.z,born:time});
+          }
+        }
         positions.set(player.id,pos);
         actors.push({ ...player,...pos,moving });
       }
@@ -201,6 +230,9 @@ export function createScene(canvas, getGame) {
         collectible(faces,item.type,item.x,item.z,0.27+Math.sin(time/330+item.x)*0.14);
       }
       for (const player of actors) {
+        for (const mark of player.trail ?? []) {
+          particle(faces,player.avatar.aura,mark.x,mark.z,(time-mark.born)/850,mark.born);
+        }
         characterModel(faces,player.x,player.z,player.color,time,player.moving,player.angle,player.avatar ?? normalizeAvatar());
       }
     }
@@ -251,4 +283,16 @@ export function createScene(canvas, getGame) {
     }
   }
   requestAnimationFrame(frame);
+}
+
+export function drawTrail(canvas, aura) {
+  const screen = renderer(canvas);
+  const faces = [];
+  screen.begin({x:0,y:4,z:1,pitch:1.33,zoom:1.02},180,128);
+  screen.clear('#34264f');
+  for (let i=0;i<8;i++) {
+    particle(faces,aura,1.9-i*0.56,0.65*Math.sin(i*0.84),i/9,i);
+  }
+  screen.draw(faces);
+  screen.present();
 }

@@ -15,7 +15,8 @@ function simulatedDatabase() {
       const pending = new Map();
       const result = await work({
         get: ref => snapshot(ref.path),
-        set: (ref, data) => pending.set(ref.path, { coins: (values.get(ref.path)?.coins ?? 0) + data.coins }),
+        update: (ref,data) => pending.set(ref.path,{...values.get(ref.path),...data}),
+        set: (ref, data) => pending.set(ref.path, { ...values.get(ref.path), coins: (values.get(ref.path)?.coins ?? 0) + data.coins }),
         create: (ref, data) => pending.set(ref.path, data),
       });
       for (const [path, data] of pending) values.set(path, data);
@@ -64,4 +65,19 @@ test('la credencial admet JSON normal, entre cometes i amb salts de línia a la 
   assert.throws(() => parseServiceAccount('other', json), /PROJECT_MISMATCH/);
   assert.throws(() => parseServiceAccount('test', '{}'), /INCOMPLETE_SERVICE_ACCOUNT/);
   assert.throws(() => parseServiceAccount('test', 'invalid'), /INVALID_SERVICE_JSON/);
+});
+
+test('Firestore conserva els cosmètics amb els premis nous i només cobra una vegada', async () => {
+  const db = simulatedDatabase();
+  const wallets = firestoreWallets(db,'test',v => v);
+  const a = 'firebase:test:a';
+  assert.deepEqual(await wallets.buy(a,'frog',25),{ balance:0, owned:[] });
+  await wallets.award('one',[{account:a,coins:20}]);
+  await wallets.award('two',[{account:a,coins:20}]);
+  await wallets.buy(a,'mint',10);
+  await wallets.buy(a,'mint',10);
+  await wallets.award('three',[{account:a,coins:5}]);
+  assert.deepEqual(await wallets.buy(a,'frog',25),{balance:10,owned:['mint','frog']});
+  assert.deepEqual(await firestoreWallets(db,'test',v=>v).profile(a),{balance:10,owned:['mint','frog']});
+  assert.deepEqual(await wallets.profile('firebase:test:b'),{balance:0,owned:[]});
 });

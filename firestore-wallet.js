@@ -12,19 +12,18 @@ export function firestoreWallets(db, projectId, increment) {
     return db.collection('guestWallets').doc(key);
   }
 
-  async function balance(account) {
+  async function profile(account) {
     const ref = wallet(account);
     // Els convidats només necessiten un document si arriben a guanyar monedes.
     if (account.startsWith('guest:')) {
       const guest = await ref.get();
-      return guest.exists ? guest.get('coins') : 0;
+      return readProfile(guest);
     }
     // Si entra un premi simultani, Firestore repeteix la lectura abans de crear el moneder.
     return db.runTransaction(async transaction => {
       const snapshot = await transaction.get(ref);
-      if (snapshot.exists) return snapshot.get('coins');
-      transaction.create(ref, { coins: 0 });
-      return 0;
+      if (!snapshot.exists) transaction.create(ref, { coins: 0 });
+      return readProfile(snapshot);
     });
   }
 
@@ -40,7 +39,23 @@ export function firestoreWallets(db, projectId, increment) {
     });
   }
 
-  return { award, balance };
+  function readProfile(snapshot) {
+    return { balance:snapshot.get('coins') ?? 0, owned:snapshot.get('owned') ?? [] };
+  }
+
+  async function buy(account, id, price) {
+    const ref = wallet(account);
+    return db.runTransaction(async tx => {
+      const current = readProfile(await tx.get(ref));
+      if (current.owned.includes(id) || current.balance < price) return current;
+      const owned = [...current.owned, id];
+      const balance = current.balance - price;
+      tx.update(ref, { coins:balance, owned });
+      return { balance, owned };
+    });
+  }
+
+  return { award, profile, buy, balance:async account => (await profile(account)).balance };
 }
 
 // Alguns panells converteixen les seqüències \n de la clau PEM en salts de línia.

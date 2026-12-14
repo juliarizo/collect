@@ -13,6 +13,12 @@ export function openWallets(directory) {
       PRIMARY KEY (account, match_id)
     )
   `);
+  db.exec(`CREATE TABLE IF NOT EXISTS purchases (
+    account TEXT NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL CHECK(price > 0),
+    PRIMARY KEY (account, item)
+  )`);
+  const purchases = db.prepare('SELECT item, price FROM purchases WHERE account = ?');
+  const purchase = db.prepare('INSERT INTO purchases (account, item, price) VALUES (?, ?, ?)');
   const total = db.prepare('SELECT COALESCE(SUM(coins), 0) AS balance FROM rewards WHERE account = ?');
   const insert = db.prepare(`
     INSERT INTO rewards (account, match_id, coins) VALUES (?, ?, ?)
@@ -31,9 +37,31 @@ export function openWallets(directory) {
     }
   }
 
+  function profile(account) {
+    const rows = purchases.all(account);
+    return {
+      balance: total.get(account).balance - rows.reduce((sum,row) => sum + row.price,0),
+      owned: rows.map(row => row.item),
+    };
+  }
+
+  function buy(account, id, price) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const current = profile(account);
+      if (!current.owned.includes(id) && current.balance >= price) purchase.run(account,id,price);
+      const result = profile(account);
+      db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
   return {
-    award,
-    balance: account => total.get(account).balance,
+    award, profile, buy,
+    balance: account => profile(account).balance,
     close: () => db.close(),
   };
 }
@@ -52,6 +80,13 @@ export async function importPreviousRewards(directory, projectId, wallets) {
       matches.get(match_id).push({ account, coins });
     }
     for (const [id, payouts] of matches) await wallets.award(id, payouts);
+    if (db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='purchases'").get()) {
+      for (const row of db.prepare('SELECT * FROM purchases').all()) {
+        if (row.account.startsWith('firebase:' + projectId + ':') || row.account.startsWith('guest:')) {
+          await wallets.buy(row.account,row.item,row.price);
+        }
+      }
+    }
   } finally {
     db.close();
   }

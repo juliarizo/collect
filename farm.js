@@ -32,10 +32,42 @@ export const OUTFITS = {
   overalls: 'Camisa groga amb granota blava', smile: 'Samarreta amb cara',
 };
 
+export const AURAS = { none:'Cap' };
+export const SHOP = {
+  mint: { group:'aura', price:10, color:'#58ffbf' },
+  coral: { group:'aura', price:10, color:'#ff647f' },
+  sky: { group:'aura', price:10, color:'#55ccff' },
+  violet: { group:'aura', price:10, color:'#ce84ff' },
+  stars: { group:'aura', price:30, color:'#ffde62' },
+  leaves: { group:'aura', price:25, color:'#a3ee55' },
+  sailor: { group:'outfit', price:15 },
+  heart: { group:'outfit', price:20 },
+  bolt: { group:'outfit', price:20 },
+  banana: { group:'outfit', price:40 },
+  frog: { group:'accessory', price:25 },
+  butterfly: { group:'accessory', price:45 },
+  angel: { group:'accessory', price:50 },
+};
+for (const [key, {group}] of Object.entries(SHOP)) {
+  const options = { aura:AURAS, accessory:ACCESSORIES, outfit:OUTFITS }[group];
+  options[key] = key;
+}
+
+export function ownedAvatar(value, owned) {
+  const avatar = normalizeAvatar(value);
+  const defaults = normalizeAvatar();
+  for (const group of ['outfit','accessory','aura']) {
+    const key = avatar[group];
+    if (Object.hasOwn(SHOP,key) && !owned.includes(key)) avatar[group] = defaults[group];
+  }
+  return avatar;
+}
+
 // La mateixa validació s’aplica a les preferències desades i als missatges de xarxa.
 export function normalizeAvatar(value) {
   const valid = (choices, key) => typeof key === 'string' && Object.hasOwn(choices, key);
   return {
+    aura: valid(AURAS, value?.aura) ? value.aura : 'none',
     animal: valid(CHARACTERS, value?.animal) ? value.animal : 'cat',
     accessory: valid(ACCESSORIES, value?.accessory) ? value.accessory : 'none',
     outfit: valid(OUTFITS, value?.outfit) ? value.outfit : 'farmer',

@@ -440,3 +440,45 @@ body.finished {
   clip-path: polygon(20% 0,80% 0,80% 12%,100% 12%,100% 88%,80% 88%,80% 100%,20% 100%,20% 88%,0 88%,0 12%,20% 12%);
 }
 #podium .coins { justify-self: center; margin-top: 8px; font-size: clamp(.95rem, 2vw, 1.4rem); }
+
+#open-shop {
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  margin-top:16px; width:100%; min-height:46px; background:#ffcf66;
+  color:#342041; border:2px solid #fff1b1;
+}
+#open-shop:hover { background:#ffe59d; }
+#shop {
+  width:min(660px,95vw); max-height:94dvh; padding:16px;
+  color:var(--cream); background:#201838; overscroll-behavior:contain;
+}
+#shop::backdrop { background:#0d0827cf; }
+#shop header, .checkout { display:flex; align-items:center; gap:12px; }
+#shop h2 { margin:0 auto 0 0; font-size:1.3rem; }
+#close-shop { padding:0 12px; font-size:1.35rem; }
+#shop-tabs, #products { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+#shop-tabs { margin:16px 0 12px; }
+#shop-tabs button, #products button {
+  background:#34264f; border:2px solid #675481; color:var(--cream);
+  font-weight:bold; padding:8px 4px; min-height:40px;
+}
+#shop-tabs button[aria-pressed="true"] { color:#18132d; background:var(--yellow); border-color:var(--yellow); }
+#products button { display:grid; justify-items:center; gap:5px; font-size:.86rem; }
+#products button:hover, #products button[aria-pressed="true"] { border-color:var(--yellow); }
+#products button[aria-pressed="true"] { box-shadow:inset 0 -4px #7efac3; }
+#products canvas { width:100%; height:clamp(72px,15vh,130px); object-fit:contain; image-rendering:pixelated; }
+#products small:not(.coins) { color:var(--yellow); font-size:.8rem; }
+.checkout {
+  justify-content:space-between; margin-top:12px; padding:12px 0 4px;
+  border-top:2px dashed #675481; position:sticky; bottom:0; background:#201838;
+}
+#purchase { width:auto; margin:0; flex-shrink:0; align-items:center; }
+#shop-message, #shop-guest { font: .83rem/1.35 system-ui,sans-serif; color:#e4c9f3; }
+#shop-guest { margin:10px 0 0; color:#ffda8b; }
+@media (max-width:520px) {
+  #products { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #shop { padding:10px; }
+  #shop-tabs, #products { gap:6px; }
+  #shop-tabs button, #purchase, .checkout { font-size:.78rem; }
+  #purchase { padding:7px; }
+  #shop-tabs button { overflow-wrap:anywhere; }
+}

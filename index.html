@@ -64,6 +64,12 @@
         </div>
         <button class="secondary practice" type="submit" name="mode" value="solo" formnovalidate data-i18n="home.solo">Prova en solitari</button>
       </form>
+      <button id="open-shop" type="button" class="secondary" aria-haspopup="dialog" aria-controls="shop">
+        <svg width="22" height="22" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+          <path fill-rule="evenodd" d="M5 1h6v1h1v3h3v10H1V5h3V2h1zm1 2v2h4V3zM4 7v2h2V7zm6 0v2h2V7z"/>
+        </svg>
+        <span data-i18n="shop.title">Botiga</span>
+      </button>
     </section>
 
     <section id="lobby" class="intro" aria-labelledby="lobby-title" hidden>
@@ -143,6 +149,25 @@
     </form>
   </dialog>
 
+  <dialog id="shop" class="card" aria-labelledby="shop-title">
+    <header>
+      <h2 id="shop-title" data-i18n="shop.title">Botiga</h2>
+      <span class="coins" id="shop-balance"></span>
+      <button type="button" class="secondary" id="close-shop" data-i18n-aria-label="shop.close">×</button>
+    </header>
+    <div id="shop-tabs">
+      <button type="button" data-group="aura" data-i18n="shop.auras">Aures</button>
+      <button type="button" data-group="outfit" data-i18n="wardrobe.outfits">Roba</button>
+      <button type="button" data-group="accessory" data-i18n="wardrobe.accessories">Accessoris</button>
+    </div>
+    <div id="products"></div>
+    <div class="checkout">
+      <div><strong id="product-name"></strong><div id="shop-message" role="status"></div></div>
+      <button class="primary" type="button" id="purchase"></button>
+    </div>
+    <p id="shop-guest" data-i18n="shop.guest" hidden></p>
+  </dialog>
+
   <dialog id="wardrobe" class="card" aria-labelledby="wardrobe-title">
     <h2 id="wardrobe-title" data-i18n="wardrobe.title">El teu personatge</h2>
     <form id="appearance">
@@ -156,6 +181,7 @@
           <fieldset id="animal"><legend data-i18n="wardrobe.models">Models</legend></fieldset>
           <fieldset id="accessory"><legend data-i18n="wardrobe.accessories">Accessoris</legend></fieldset>
           <fieldset id="outfit"><legend data-i18n="wardrobe.outfits">Roba</legend></fieldset>
+          <fieldset id="aura"><legend data-i18n="shop.auras">Aures</legend></fieldset>
           <fieldset id="fur"><legend data-i18n="wardrobe.furColor">Color del personatge</legend>
             <div id="wheel" tabindex="0" role="group" aria-label="Roda de color. Fes servir les fletxes per moure el selector." data-i18n-aria-label="wardrobe.wheel">
               <i id="cursor"></i>

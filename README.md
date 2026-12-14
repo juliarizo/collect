@@ -21,6 +21,18 @@ El menú principal té un selector d’idioma (🌐) amb **Català**, **Español
 
 ## Monedes
 
+Al menú principal, entra a **Botiga** per veure els cosmètics amb el teu personatge. Selecciona l’article, prem **Compra** i després **Equipa**. També pots canviar-lo al vestidor. Tots els models, accessoris i vestits originals continuen sent gratuïts.
+
+| Categoria | Articles | Monedes |
+| --- | --- | --- |
+| Aures | Menta, corall, blau cel o violeta | 10 cadascuna |
+| Aures | Fulles o estrelles | 25 / 30 |
+| Roba | Samarreta marinera, de cor o de llamp | 15 / 20 / 20 |
+| Roba | Disfressa de plàtan | 40 |
+| Accessoris | Barret de granota, ales de papallona o d’àngel | 25 / 45 / 50 |
+
+Les compres es desen al moneder de cada compte (`owned` a Firestore). Com a convidat, els articles i les monedes només duren la sessió de la pestanya.
+
 Al final de cada partida, el primer lloc rep **20 monedes**, el segon **15**, el tercer **10** i el quart **5**. Els empats comparteixen posició i premi. En solitari, completar la partida dona 20 monedes. El podi mostra el premi i el menú principal mostra el saldo.
 
 Inicia sessió abans d’entrar a la sala per acumular monedes al teu compte de Firebase des de qualsevol dispositiu. Els convidats tenen un moneder temporal per pestanya. Els premis del convidat es mantenen separats dels del compte.

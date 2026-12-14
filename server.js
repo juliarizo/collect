@@ -1,3 +1,4 @@
+import { SHOP, ownedAvatar } from './farm.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { connectFirestore } from './firestore-wallet.js';
@@ -145,7 +146,7 @@ const server = createServer(async (request, response) => {
     return broadcast(room);
   }
 
-  if (request.method !== 'POST' || !['/room', '/action', '/balance'].includes(pathname)) {
+  if (request.method !== 'POST' || !['/room', '/action', '/balance', '/buy'].includes(pathname)) {
     return fail(response, 404, 'error.notFound', 'Pàgina inexistent.');
   }
   if (!request.headers['content-type']?.startsWith('application/json')) {
@@ -156,7 +157,7 @@ const server = createServer(async (request, response) => {
   try { data = await readJson(request); }
   catch { return fail(response, 400, 'error.badMessage', 'Missatge incorrecte.'); }
 
-  if (pathname === '/room' || pathname === '/balance') {
+  if (pathname !== '/action') {
     if (!wallets) {
       return status.state === 'error'
         ? fail(response, 503, 'error.walletUnavailable', 'Moneder no disponible (' + status.reason + ').')
@@ -170,13 +171,23 @@ const server = createServer(async (request, response) => {
     }
     const account = walletAccount(identity, data.guestId);
     if (!account) return fail(response, 400, 'error.refresh', 'Actualitza la pàgina per obrir el moneder.');
-    if (pathname === '/balance') {
-      try {
-        return send(response, 200, { balance: await wallets.balance(account) });
-      } catch (error) {
-        console.error('Error de consulta del moneder', error.code ?? 'unknown');
-        return fail(response, 503, 'error.balance', 'No s’ha pogut consultar el saldo.');
+    let avatar;
+    try {
+      if (pathname === '/buy') {
+        const id = data.item;
+        if (typeof id !== 'string' || !Object.hasOwn(SHOP,id)) {
+          return fail(response, 400, 'error.badMessage', 'Article desconegut.');
+        }
+        const result = await wallets.buy(account,id,SHOP[id].price);
+        return send(response, 200, result);
       }
+      if (pathname === '/balance') return send(response, 200, await wallets.profile(account));
+      const paid = ['aura','accessory','outfit'].some(group =>
+        typeof data.avatar?.[group] === 'string' && Object.hasOwn(SHOP,data.avatar[group]));
+      avatar = ownedAvatar(data.avatar, paid ? (await wallets.profile(account)).owned : []);
+    } catch (error) {
+      console.error('Error de consulta del moneder', error.code ?? 'unknown');
+      return fail(response, 503, 'error.balance', 'No s’ha pogut consultar el saldo.');
     }
     const name = identity.name || (solo ? 'Granger' : '');
     if (!name) return fail(response, 400, 'error.name', 'Escriu el teu nom.');
@@ -197,7 +208,7 @@ const server = createServer(async (request, response) => {
     if (room.players.some(member => member.account === account)) {
       return fail(response, 409, 'error.accountInRoom', 'Aquest compte ja és a la sala.');
     }
-    const player = addPlayer(room, name, data.avatar);
+    const player = addPlayer(room, name, avatar);
     if (!player) {
       return room.phase === 'lobby'
         ? fail(response, 409, 'error.roomFull', 'La sala és plena.')

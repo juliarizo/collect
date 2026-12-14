@@ -54,7 +54,17 @@ export function model(faces, x, y, z, size = 1, angle = 0) {
 function headwear(parts, accessory, head, snout) {
   const { box, rings, orb, face } = parts;
   const base = head + 0.32;
-  if (accessory === 'straw') {
+  if (accessory === 'frog') {
+    rings(0,base-0.085,0,0.73,0.39,0.63,'#7ddd53',[[0,1],[0.65,0.91],[1,0.61]],10);
+    orb(0,base,0.42,0.61,0.07,0.3,'#50b854');
+    for (const s of [-1,1]) {
+      orb(s*0.32,base+0.29,0.28,0.235,0.25,0.21,'#89e45a');
+      orb(s*0.32,base+0.31,0.41,0.175,0.18,0.13,'#fffada');
+      orb(s*0.32,base+0.31,0.51,0.094,0.12,0.06,'#201936');
+      box(s*0.32-0.04,base+0.34,0.565,0.044,0.045,0.01,'#ffffff');
+    }
+    for (const s of [-1,1]) box(s*0.1,base+0.12,0.582,0.05,0.05,0.04,'#204637');
+  } else if (accessory === 'straw') {
     rings(0,base,0,0.95,0.09,0.84,'#edb351',[[0,1],[1,0.93]],12);
     rings(0,base+0.07,0,0.55,0.38,0.49,'#ffdc84',[[0,1],[0.8,0.85],[1,0.7]],12);
     rings(0,base+0.09,0,0.56,0.1,0.5,'#bc4353',[[0,1],[1,0.96]],12);
@@ -106,12 +116,38 @@ function shirtPrint(face) {
 
 function clothing(faces, x, z, angle, bob, stride, outfit, color) {
   const { face, box, orb, rings } = model(faces,x,bob,z,1,angle);
-  const sleeves = { farmer:'#c44548', flowers:'#e74982', overalls:'#ffcf35', smile:'#fffefa' };
+  const sleeves = { farmer:'#c44548', flowers:'#e74982', overalls:'#ffcf35', smile:'#fffefa', sailor:'#235192', heart:'#ff85af', bolt:'#37285e', banana:'#ffcd23' };
   const fabric = sleeves[outfit];
   for (const s of [-1,1]) {
     orb(s*0.355,0.66,-s*stride,0.15,0.17,0.16,fabric);
   }
-  if (outfit === 'flowers') {
+  if (outfit === 'banana') {
+    rings(0,0.19,0,0.49,0.76,0.42,fabric,[[0,0.5],[0.35,1],[1,0.84]]);
+    for (const s of [-1,1]) {
+      const strip = [[s*0.28,0.35,0.23],[s*0.51,0.91,0.27],[s*0.81,0.6,0.4],[s*0.85,0.31,0.51]];
+      face('#fff3ad',strip,36);
+      face('#f4a61f',[strip[1],[s*0.75,0.76,0.21],strip[2],strip[3]]);
+    }
+    // La pell envolta la cara i deixa espai per al barret.
+    for (const s of [-1,1]) {
+      orb(s*0.57,1.26,-0.13,0.205,0.58,0.48,fabric);
+    }
+    rings(0,1.52,-0.24,0.73,0.61,0.52,fabric,[[0,1],[0.48,0.75],[1,0.23]]);
+    box(0,2.1,-0.24,0.21,0.13,0.19,'#664021');
+  } else if (['sailor','heart','bolt'].includes(outfit)) {
+    box(0,0.235,0,0.55,0.16,0.44,'#293052');
+    box(0,0.32,0,0.64,0.54,0.63,fabric);
+    if (outfit === 'sailor') {
+      for (const y of [0.39,0.55,0.71]) box(0,y,0,0.65,0.065,0.64,'#fff4de');
+    } else {
+      const heart = outfit === 'heart';
+      const pixels = heart ? ['0110110','1111111','1111111','0111110','0011100','0001000']
+        : ['00111','01110','11111','00110','01100','01000'];
+      pixels.forEach((row,j) => [...row].forEach((bit,i) => {
+        if (bit === '1') box((i-(row.length-1)/2)*0.064,0.71-j*0.061,0.322,0.066,0.063,0.02,heart?'#bf164b':'#ffdf39');
+      }));
+    }
+  } else if (outfit === 'flowers') {
     rings(0,0.22,0,0.53,0.65,0.43,fabric,[[0,1],[0.1,1],[0.59,0.57],[1,0.66]],10);
     rings(0,0.56,0,0.34,0.065,0.29,'#ffafba',[[0,1],[1,0.96]]);
     for (let i=0; i<8; i++) {
@@ -158,7 +194,7 @@ function clothing(faces, x, z, angle, bob, stride, outfit, color) {
 function humanHead(parts, avatar, head, skin, time, color) {
   const { face, box, orb, rings } = parts;
   const { animal, accessory, fur: hair } = avatar;
-  const covered = ['straw','cap','helmet'].includes(accessory);
+  const covered = ['straw','cap','helmet','frog'].includes(accessory);
   const ink = '#301f32';
   const blink = time % 4260 < 128;
   const crown = covered ? 0.27 : 0.5;
@@ -213,6 +249,39 @@ function humanHead(parts, avatar, head, skin, time, color) {
   headwear(parts,accessory,head,0.56);
 }
 
+function wings(parts, kind, bob, time) {
+  const butterfly = kind === 'butterfly';
+  const fold = 0.39 + 0.18*Math.sin(time/185);
+  for (const s of [-1,1]) {
+    const point = ([x,y]) => [s*x,y+bob,-0.32-x*fold];
+    function panel(points, color, inner) {
+      parts.face(color,points.map(point),34);
+      const cx = points.reduce((sum,p)=>sum+p[0],0)/points.length;
+      const cy = points.reduce((sum,p)=>sum+p[1],0)/points.length;
+      for (const offset of [-0.012,0.012]) {
+        parts.face(inner,points.map(([x,y])=>{
+          const p = point([cx+(x-cx)*0.77,cy+(y-cy)*0.77]);
+          p[2]+=offset;
+          return p;
+        }),37);
+      }
+    }
+    if (butterfly) {
+      panel([[0.08,0.75],[0.84,1.6],[1.35,1.66],[1.24,1.02],[0.76,0.78]],'#321d56','#dc58dc');
+      panel([[0.08,0.75],[0.95,0.85],[1.13,0.48],[0.78,0.22],[0.43,0.33]],'#321d56','#6798ff');
+      for (const pos of [[1.05,1.39],[0.88,1.2],[0.8,0.56]]) {
+        parts.orb(...point(pos),0.075,0.085,0.05,'#fff3af');
+      }
+    } else {
+      for (let i=0;i<4;i++) {
+        const x=1.29-i*0.12, y=1.62-i*0.35;
+        const root=0.93-i*0.11;
+        panel([[0.13,root],[x-0.38,y-0.05],[x,y],[x-0.17,y-0.25],[0.19,root-0.13]],'#9ac4ff','#fffbea');
+      }
+    }
+  }
+}
+
 export function characterModel(faces, x, z, color, time, walking, angle, avatar) {
   const { animal, accessory, fur } = avatar;
   const parts = model(faces,x,0,z,1,angle);
@@ -242,12 +311,13 @@ export function characterModel(faces, x, z, color, time, walking, angle, avatar)
     orb(side*0.34,0.58+bob,-side*stride,0.12,0.22,0.135,skin);
   }
   clothing(faces,x,z,angle,bob,stride,avatar.outfit ?? 'farmer',color);
+  if (accessory === 'angel' || accessory === 'butterfly') wings(parts,accessory,bob,time);
   if (human) {
     humanHead(parts,avatar,head,skin,time,color);
     return;
   }
   orb(0,head,0,0.65,0.48,0.53,fur);
-  const hat = ['straw','cap','helmet'].includes(accessory);
+  const hat = ['straw','cap','helmet','frog'].includes(accessory);
   for (const s of [-1,1]) {
     if (animal === 'dog') {
       orb(s*0.56,head-0.025,0,0.19,0.44,0.27,'#773d37');

@@ -1,11 +1,11 @@
 import { startAccounts, accountToken } from './auth.js';
 import { colorWheel } from './color.js';
-import { CHARACTERS, HUMANS, ACCESSORIES, OUTFITS, MAPS, STATIONS, nearestCrop, nearestStation, normalizeAvatar } from './farm.js';
+import { SHOP, AURAS, ownedAvatar, CHARACTERS, HUMANS, ACCESSORIES, OUTFITS, MAPS, STATIONS, nearestCrop, nearestStation, normalizeAvatar } from './farm.js';
 import {
   t, applyTranslations, getLanguage, setLanguage, onLanguageChange,
   itemName, mapName, mapGoal, stationName,
 } from './i18n.js';
-import { createScene, cropIcon, drawPortrait, mapPreview } from './scene.js';
+import { drawTrail, createScene, cropIcon, drawPortrait, mapPreview } from './scene.js';
 
 const byId = id => document.getElementById(id);
 const entry = byId('entry');
@@ -67,10 +67,12 @@ async function refreshBalance() {
     const identity = await credentials();
     const result = await post('/balance', identity);
     if (request !== balanceRequest) return;
-    wallet.textContent = t('wallet.coins', { n: result.balance });
+    syncStore(result, Boolean(identity.guestId));
     wallet.title = identity.guestId ? t('wallet.guestTitle') : t('wallet.accountTitle');
   } catch {
     if (request !== balanceRequest) return;
+    coins = null;
+    if (shop.open) renderShop();
     wallet.textContent = t('wallet.unavailable');
     setTimeout(() => {
       if (request === balanceRequest && !session && !document.hidden) refreshBalance();
@@ -321,7 +323,7 @@ try {
   // Es pot jugar també amb l’emmagatzematge del navegador desactivat.
 }
 
-for (const [group, options] of Object.entries({ animal: CHARACTERS, accessory: ACCESSORIES, outfit: OUTFITS })) {
+for (const [group, options] of Object.entries({ animal: CHARACTERS, aura: AURAS, accessory: ACCESSORIES, outfit: OUTFITS })) {
   for (const key of Object.keys(options)) {
     const label = document.createElement('label');
     const radio = document.createElement('input');
@@ -332,6 +334,7 @@ for (const [group, options] of Object.entries({ animal: CHARACTERS, accessory: A
     radio.value = key;
     radio.dataset.i18nAriaLabel = `${prefix}.${key}`;
     tile.dataset.i18n = `${prefix}.${key}`;
+    if (Object.hasOwn(SHOP,key)) label.hidden = radio.disabled = true;
     label.append(radio, tile);
     byId(group).append(label);
   }
@@ -352,7 +355,7 @@ function previewAvatar() {
 const setColor = colorWheel(previewAvatar);
 
 byId('customize').addEventListener('click', () => {
-  for (const [group, value] of Object.entries(avatar)) {
+  for (const [group, value] of Object.entries(ownedAvatar(avatar,owned))) {
     if (group !== 'fur') appearance.elements.namedItem(group).value = value;
   }
   angle = -0.15;
@@ -369,14 +372,18 @@ for (const [id, direction] of [['turn-left', -1], ['turn-right', 1]]) {
 byId('cancel-avatar').addEventListener('click', () => wardrobe.close());
 appearance.addEventListener('submit', event => {
   event.preventDefault();
-  avatar = selection();
   wardrobe.close();
+  saveAvatar(selection());
+});
+
+function saveAvatar(next) {
+  avatar = ownedAvatar(next, owned);
   try {
     localStorage.setItem(avatarKey, JSON.stringify(avatar));
   } catch {
     notice(t('wardrobe.onlyTab'));
   }
-});
+}
 
 entry.addEventListener('submit', async event => {
   event.preventDefault();
@@ -389,7 +396,7 @@ entry.addEventListener('submit', async event => {
   buttons.forEach(item => { item.disabled = true; });
   try {
     const identity = await credentials();
-    connect(await post('/room', { mode: button.value, name, code, avatar, ...identity }));
+    connect(await post('/room', { mode: button.value, name, code, avatar: ownedAvatar(avatar,owned), ...identity }));
   }
   catch (error) { notice(problem(error)); }
   finally { buttons.forEach(item => { item.disabled = false; }); }
@@ -547,8 +554,119 @@ function drawLogo() {
 drawLogo();
 const accountsReady = startAccounts(notice).catch(() => notice(t('notice.firebase')));
 accountsReady.then(() => {
-  document.addEventListener('collect-account', refreshBalance);
-  window.addEventListener('focus', () => { if (!session) refreshBalance(); });
+  document.addEventListener('collect-account', () => {
+    shop.close();
+    wardrobe.close();
+    syncStore({balance:null,owned:[]},false);
+    refreshBalance();
+  });
+  window.addEventListener('focus', () => { if (!session && !buying) refreshBalance(); });
   refreshBalance();
 });
-createScene(byId('farm'), () => ({ state, id: session?.id, avatar }));
+createScene(byId('farm'), () => ({ state, id: session?.id, avatar: ownedAvatar(avatar,owned) }));
+
+const shop = byId('shop');
+const purchase = byId('purchase');
+const tabs = byId('shop-tabs').querySelectorAll('button');
+const products = byId('products');
+let coins = null, owned = [], buying = false, selected = 'mint';
+
+function syncStore(profile, guest) {
+  coins = profile.balance;
+  owned = profile.owned;
+  byId('balance').textContent = coins === null ? '…' : t('wallet.coins',{ n:coins });
+  byId('shop-guest').hidden = !guest;
+  for (const [id, {group}] of Object.entries(SHOP)) {
+    const input = byId(group).querySelector('input[value="' + id + '"]');
+    input.disabled = input.parentElement.hidden = !owned.includes(id);
+  }
+  if (shop.open) renderShop();
+}
+
+function updateCheckout(message = '') {
+  const {group,price} = SHOP[selected];
+  const unlocked = owned.includes(selected);
+  const equipped = unlocked && avatar[group] === selected;
+  const missing = !unlocked && coins !== null && coins < price;
+  for (const card of products.children) {
+    card.setAttribute('aria-pressed',String(card.dataset.id === selected));
+    card.disabled = buying;
+  }
+  for (const tab of tabs) tab.disabled = buying;
+  byId('product-name').textContent = t(group+'.'+selected);
+  purchase.disabled = buying || equipped || missing || coins === null;
+  purchase.textContent = buying ? '…' : equipped ? t('shop.equipped')
+    : unlocked ? t('shop.equip') : t('shop.buy',{ n:price });
+  byId('shop-message').textContent = message || (coins === null ? t('wallet.unavailable')
+    : missing ? t('shop.missing',{ n:price-coins }) : group === 'aura' ? t('shop.trail') : '');
+}
+
+function renderShop() {
+  const group = SHOP[selected].group;
+  byId('shop-balance').textContent = coins === null ? '…' : t('wallet.coins',{ n:coins });
+  for (const tab of tabs) tab.setAttribute('aria-pressed',String(tab.dataset.group === group));
+  products.replaceChildren();
+  for (const [id, item] of Object.entries(SHOP)) {
+    if (item.group !== group) continue;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.dataset.id = id;
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden','true');
+    const name = document.createElement('span');
+    name.textContent = t(group+'.'+id);
+    const price = document.createElement('small');
+    if (owned.includes(id)) {
+      price.textContent = t(avatar[group] === id ? 'shop.equipped' : 'shop.owned');
+    } else {
+      price.className = 'coins';
+      price.textContent = item.price;
+    }
+    const preview = { ...ownedAvatar(avatar,owned), aura:'none', [group]:id };
+    if (group === 'aura') drawTrail(canvas,id);
+    else drawPortrait(canvas,preview,id === 'angel' || id === 'butterfly' ? 2.98 : -0.12);
+    card.append(canvas,name,price);
+    card.addEventListener('click', () => { selected = id; updateCheckout(); });
+    products.append(card);
+  }
+  updateCheckout();
+}
+
+for (const tab of tabs) tab.addEventListener('click', () => {
+  selected = Object.keys(SHOP).find(key=>SHOP[key].group === tab.dataset.group);
+  renderShop();
+});
+byId('open-shop').addEventListener('click', () => {
+  renderShop();
+  shop.showModal();
+  if (!buying) refreshBalance();
+});
+byId('close-shop').addEventListener('click', () => shop.close());
+purchase.addEventListener('click', async () => {
+  if (buying || coins === null) return;
+  const id = selected;
+  const {group,price} = SHOP[id];
+  if (owned.includes(id)) {
+    saveAvatar({...avatar,[group]:id});
+    renderShop();
+    return;
+  }
+  if (coins < price) return;
+  const request = ++balanceRequest;
+  buying = true;
+  updateCheckout();
+  let message = '';
+  try {
+    const identity = await credentials();
+    if (request !== balanceRequest) return;
+    const result = await post('/buy',{...identity,item:id});
+    if (request !== balanceRequest) return;
+    syncStore(result,Boolean(identity.guestId));
+    if (owned.includes(id)) message = t('shop.bought');
+  } catch (error) {
+    message = problem(error);
+  } finally {
+    buying = false;
+    if (shop.open) updateCheckout(message);
+  }
+});
