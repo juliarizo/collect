@@ -24,10 +24,10 @@ test('les mascotes només es poden equipar després de comprar-les i es comparte
 test('la mascota segueix el recorregut, manté distància i es recupera dels salts de posició', () => {
   let pet = followPet(undefined,{x:0,z:0,angle:0},33);
   for (let i=1;i<=100;i++) pet = followPet(pet,{x:0,z:i*0.08,angle:0},33);
-  assert.ok(pet.z > 6 && pet.z < 7);
+  assert.ok(pet.z > 5.3 && pet.z < 5.7);
   assert.ok(pet.moving);
   for (let i=1;i<=100;i++) pet = followPet(pet,{x:i*0.08,z:8,angle:Math.PI/2},33);
-  assert.ok(pet.x > 6 && Math.abs(pet.z-8)<0.01);
+  assert.ok(pet.x > 5.3 && pet.x < 5.7 && Math.abs(pet.z-8)<0.01);
   const stopped = {x:pet.x,z:pet.z};
   for (let i=0;i<30;i++) pet = followPet(pet,{x:8,z:8,angle:Math.PI/2},33);
   assert.ok(Math.hypot(pet.x-stopped.x,pet.z-stopped.z)<0.15);

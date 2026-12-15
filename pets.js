@@ -145,7 +145,7 @@ export function followPet(previous, player, elapsed) {
     length += Math.hypot(point.x-from.x,point.z-from.z);
     from = point;
   }
-  let budget = Math.min(Math.max(0,length-1.25), Math.min(elapsed,100)/1000*10);
+  let budget = Math.min(Math.max(0,length-2.5), Math.min(elapsed,100)/1000*10);
   pet.moving = budget > 0.015;
   while (budget > 0 && pet.path.length) {
     const target = pet.path[0];
