@@ -50,6 +50,8 @@ Cada jugador porta la seva cistella i pot recollir el mateix tipus d’objecte q
 
 ## Personalització
 
+La botiga inclou la secció **Mascotes**: aranya (20 monedes), gatet (25), gosset (25), ratolí (20), ocell (30), núvol amb ulls (40) i mini os (35). Compra’n una i prem **Equipa**. Són petits companys animats que segueixen el teu recorregut durant la partida i que els altres jugadors també poden veure. Al vestidor pots canviar de mascota o seleccionar **Sense mascota**. L’ocell i el núvol floten; les altres caminen.
+
 Al menú principal, prem **Personalitza el personatge**. Pots escollir Gat, Gos, Tortuga, Hàmster, Home, Dona o Unisex. Tria la roba i afegeix-hi un accessori. En els tres models humans, la roda de color modifica els cabells. Arrossega el selector per la roda de color i ajusta la lluminositat amb el lliscador. Gira el model amb les fletxes i prem **Desa els canvis**. La selecció queda desada al navegador i es comparteix en entrar a la sala. El mocador identifica el color de cada jugador.
 
 ## Mode de prova

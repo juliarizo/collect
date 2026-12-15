@@ -1,11 +1,11 @@
 import { startAccounts, accountToken } from './auth.js';
 import { colorWheel } from './color.js';
-import { SHOP, AURAS, ownedAvatar, CHARACTERS, HUMANS, ACCESSORIES, OUTFITS, MAPS, STATIONS, nearestCrop, nearestStation, normalizeAvatar } from './farm.js';
+import { PETS, SHOP, AURAS, ownedAvatar, CHARACTERS, HUMANS, ACCESSORIES, OUTFITS, MAPS, STATIONS, nearestCrop, nearestStation, normalizeAvatar } from './farm.js';
 import {
   t, applyTranslations, getLanguage, setLanguage, onLanguageChange,
   itemName, mapName, mapGoal, stationName,
 } from './i18n.js';
-import { drawTrail, createScene, cropIcon, drawPortrait, mapPreview } from './scene.js';
+import { drawPet, drawTrail, createScene, cropIcon, drawPortrait, mapPreview } from './scene.js';
 
 const byId = id => document.getElementById(id);
 const entry = byId('entry');
@@ -323,7 +323,7 @@ try {
   // Es pot jugar també amb l’emmagatzematge del navegador desactivat.
 }
 
-for (const [group, options] of Object.entries({ animal: CHARACTERS, aura: AURAS, accessory: ACCESSORIES, outfit: OUTFITS })) {
+for (const [group, options] of Object.entries({ animal: CHARACTERS, pet: PETS, aura: AURAS, accessory: ACCESSORIES, outfit: OUTFITS })) {
   for (const key of Object.keys(options)) {
     const label = document.createElement('label');
     const radio = document.createElement('input');
@@ -574,7 +574,7 @@ function updateCheckout(message = '') {
   purchase.textContent = buying ? '…' : equipped ? t('shop.equipped')
     : unlocked ? t('shop.equip') : t('shop.buy',{ n:price });
   byId('shop-message').textContent = message || (coins === null ? t('wallet.unavailable')
-    : missing ? t('shop.missing',{ n:price-coins }) : group === 'aura' ? t('shop.trail') : '');
+    : missing ? t('shop.missing',{ n:price-coins }) : group === 'pet' ? t('shop.petHint') : group === 'aura' ? t('shop.trail') : '');
 }
 
 function renderShop() {
@@ -598,8 +598,9 @@ function renderShop() {
       price.className = 'coins';
       price.textContent = item.price;
     }
-    const preview = { ...ownedAvatar(avatar,owned), aura:'none', [group]:id };
+    const preview = { ...ownedAvatar(avatar,owned), aura:'none', pet:'none', [group]:id };
     if (group === 'aura') drawTrail(canvas,id);
+    else if (group === 'pet') drawPet(canvas,id);
     else drawPortrait(canvas,preview,id === 'angel' || id === 'butterfly' ? 2.98 : -0.12);
     card.append(canvas,name,price);
     card.addEventListener('click', () => { selected = id; updateCheckout(); });

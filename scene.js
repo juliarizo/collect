@@ -5,6 +5,7 @@ import { model, characterModel, crop, deliveryStation } from './models.js';
 import { landscape } from './landscape.js';
 import { renderer } from './render.js';
 import { lunarLandscape, spaceSky } from './moon.js';
+import { petModel, followPet } from './pets.js';
 
 function buildWorld(map,seed,preview) {
   if (map === 'moon') return lunarLandscape(seed);
@@ -38,6 +39,17 @@ export function drawPortrait(canvas, avatar, angle, playerColor) {
     for (let i=0;i<6;i++) particle(faces,avatar.aura,(i-2.5)*0.42,0.29+0.14*(i%2),0.24+i*0.08,i);
   }
   characterModel(faces,0,0,playerColor ?? COLORS[0],900,false,angle,avatar);
+  petModel(faces,avatar.pet,0.95,0.4,900,false,angle);
+  screen.draw(faces);
+  screen.present();
+}
+
+export function drawPet(canvas, type) {
+  const screen = renderer(canvas);
+  const faces = [];
+  screen.begin({ x:0, y:type === 'bird' || type === 'cloud' ? 1.8 : 1, z:3.3, pitch:0.15, zoom:2.1 },240,180);
+  screen.clear('#34264f');
+  petModel(faces,type,0,0,900,false,-0.2);
   screen.draw(faces);
   screen.present();
 }
@@ -168,6 +180,9 @@ export function createScene(canvas, getGame) {
           }
         }
         positions.set(player.id,pos);
+        if (player.avatar?.pet && player.avatar.pet !== 'none') {
+          pos.pet = followPet(pos.pet,pos,elapsed);
+        }
         actors.push({ ...player,...pos,moving });
       }
     }
@@ -208,6 +223,7 @@ export function createScene(canvas, getGame) {
     if (preview) {
       characterModel(faces,1.65,1.75,viewer?.color ?? COLORS[0],time,false,-0.29,
         viewer?.avatar ?? avatar ?? normalizeAvatar());
+      petModel(faces,(viewer?.avatar ?? avatar)?.pet,0.65,2.1,time,false,-0.29);
       crop(faces,'pumpkin',2.79,1.72,0.05);
       crop(faces,'flower',3.13,1.3,0.08);
     } else {
@@ -234,6 +250,9 @@ export function createScene(canvas, getGame) {
           particle(faces,player.avatar.aura,mark.x,mark.z,(time-mark.born)/850,mark.born);
         }
         characterModel(faces,player.x,player.z,player.color,time,player.moving,player.angle,player.avatar ?? normalizeAvatar());
+        if (player.pet) {
+          petModel(faces,player.avatar.pet,player.pet.x,player.pet.z,time,player.pet.moving,player.pet.angle);
+        }
       }
     }
     screen.draw(faces);

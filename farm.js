@@ -33,7 +33,15 @@ export const OUTFITS = {
 };
 
 export const AURAS = { none:'Cap' };
+export const PETS = { none:'Cap' };
 export const SHOP = {
+  spider: { group:'pet', price:20 },
+  kitten: { group:'pet', price:25 },
+  puppy: { group:'pet', price:25 },
+  mouse: { group:'pet', price:20 },
+  bird: { group:'pet', price:30 },
+  cloud: { group:'pet', price:40 },
+  bear: { group:'pet', price:35 },
   mint: { group:'aura', price:10, color:'#58ffbf' },
   coral: { group:'aura', price:10, color:'#ff647f' },
   sky: { group:'aura', price:10, color:'#55ccff' },
@@ -49,14 +57,14 @@ export const SHOP = {
   angel: { group:'accessory', price:50 },
 };
 for (const [key, {group}] of Object.entries(SHOP)) {
-  const options = { aura:AURAS, accessory:ACCESSORIES, outfit:OUTFITS }[group];
+  const options = { pet:PETS, aura:AURAS, accessory:ACCESSORIES, outfit:OUTFITS }[group];
   options[key] = key;
 }
 
 export function ownedAvatar(value, owned) {
   const avatar = normalizeAvatar(value);
   const defaults = normalizeAvatar();
-  for (const group of ['outfit','accessory','aura']) {
+  for (const group of ['outfit','accessory','aura','pet']) {
     const key = avatar[group];
     if (Object.hasOwn(SHOP,key) && !owned.includes(key)) avatar[group] = defaults[group];
   }
@@ -67,6 +75,7 @@ export function ownedAvatar(value, owned) {
 export function normalizeAvatar(value) {
   const valid = (choices, key) => typeof key === 'string' && Object.hasOwn(choices, key);
   return {
+    pet: valid(PETS, value?.pet) ? value.pet : 'none',
     aura: valid(AURAS, value?.aura) ? value.aura : 'none',
     animal: valid(CHARACTERS, value?.animal) ? value.animal : 'cat',
     accessory: valid(ACCESSORIES, value?.accessory) ? value.accessory : 'none',

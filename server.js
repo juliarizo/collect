@@ -65,6 +65,7 @@ for (const [file, type] of Object.entries({
   'render.js': 'text/javascript', 'models.js': 'text/javascript', 'landscape.js': 'text/javascript',
   'auth.js': 'text/javascript', 'color.js': 'text/javascript', 'moon.js': 'text/javascript', 'interiors.js': 'text/javascript', 'scene.js': 'text/javascript', 'farm.js': 'text/javascript',
   'i18n.js': 'text/javascript',
+  'pets.js': 'text/javascript',
 })) {
   const content = await readFile(new URL(file, import.meta.url));
   assets.set(file === 'index.html' ? '/' : `/${file}`, { content, type });
@@ -183,7 +184,7 @@ const server = createServer(async (request, response) => {
         return send(response, 200, result);
       }
       if (pathname === '/balance') return send(response, 200, await wallets.profile(account));
-      const paid = ['aura','accessory','outfit'].some(group =>
+      const paid = ['pet','aura','accessory','outfit'].some(group =>
         typeof data.avatar?.[group] === 'string' && Object.hasOwn(SHOP,data.avatar[group]));
       avatar = ownedAvatar(data.avatar, paid ? (await wallets.profile(account)).owned : []);
     } catch (error) {
