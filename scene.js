@@ -6,8 +6,10 @@ import { landscape } from './landscape.js';
 import { renderer } from './render.js';
 import { lunarLandscape, spaceSky } from './moon.js';
 import { petModel, followPet } from './pets.js';
+import { warehouse } from './warehouse.js';
 
 function buildWorld(map,seed,preview) {
+  if (map === 'warehouse') return warehouse();
   if (map === 'moon') return lunarLandscape(seed);
   return map === 'farm' ? landscape(seed,preview) : interior(map,seed);
 }
@@ -144,8 +146,9 @@ export function createScene(canvas, getGame) {
     const { state,id,avatar } = getGame();
     const viewer = state?.players.find(player=>player.id===id);
     if (state?.phase === 'voting' || state?.phase === 'finished') return;
-    const preview = !viewer || state.phase === 'lobby';
-    const map = preview ? 'farm' : state.map;
+    const lobby = state?.phase === 'lobby';
+    const preview = !viewer;
+    const map = lobby ? 'warehouse' : preview ? 'farm' : state.map;
     const seed = preview ? 2010 : state.seed;
     const key = map+'-'+seed+'-'+preview;
     if (key !== lastWorld) {
@@ -192,6 +195,10 @@ export function createScene(canvas, getGame) {
     const camera = preview
       ? { x:narrow ? 1.65 : 1.65-aspect*0.96, y:1.85, z:6.3, pitch:narrow ? 0.09 : 0.064, zoom:narrow ? 0.79 : 0.91 }
       : { x:focus.x, y:distance*Math.sin(pitch), z:focus.z+distance*Math.cos(pitch), pitch, zoom:narrow ? 0.68 : 0.93 };
+    if (lobby && viewer) Object.assign(camera, {
+      x:narrow ? focus.x : -3, y:narrow ? 13 : 17, z:(narrow ? focus.z : 0)+12,
+      pitch:0.87, zoom:narrow ? 0.72 : 0.9,
+    });
     screen.begin(camera,w,h);
     const cacheKey = [key,w,h,narrow].join('/');
     if (preview && backgroundKey === cacheKey) {
@@ -227,7 +234,7 @@ export function createScene(canvas, getGame) {
       crop(faces,'pumpkin',2.79,1.72,0.05);
       crop(faces,'flower',3.13,1.3,0.08);
     } else {
-      for (const station of STATIONS[map]) {
+      for (const station of STATIONS[map] ?? []) {
         if (!screen.visible(station.x,1,station.z,4)) continue;
         const { type,x,z } = station;
         const done = viewer.delivered.includes(type);

@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { makeLobby } from './farm.js';
 import { COLORS, MAPS, GOAL, LIMIT, LOOP, SPAWNS, canWalk, makeLayout, nearestCrop, nearestStation, normalizeAvatar } from './farm.js';
 
 export const ROUND_PAUSE = 2800;
@@ -8,7 +9,7 @@ const POINTS = 5;
 const SPEED = 8.5;
 
 export function createRoom(code, seed = randomBytes(4).readUInt32LE(), solo = false) {
-  return { code, seed, solo, layout: null, map: null, players: [], phase: 'lobby', round: 0,
+  return { code, seed, solo, layout: makeLobby(), map: null, players: [], phase: 'lobby', round: 0,
     targets: [], items: [], winner: null, deadline: 0, nextRound: 0, host: null };
 }
 
@@ -35,7 +36,13 @@ export function removePlayer(room, player) {
     room.targets = [];
     room.winner = null;
     room.map = null;
-    room.layout = null;
+    room.layout = makeLobby();
+    for (const member of room.players) {
+      [member.x,member.z] = SPAWNS[member.slot];
+      member.dx = member.dz = 0;
+      member.collected = [];
+      member.delivered = [];
+    }
   } else if (room.phase === 'voting' && room.players.length && room.players.every(member => member.vote)) {
     finishVote(room, Date.now());
   }
@@ -55,6 +62,7 @@ export function beginVote(room, player, now = Date.now()) {
   room.items = [];
   for (const member of room.players) {
     member.vote = null;
+    member.dx = member.dz = 0;
     member.score = 0;
     member.collected = [];
     member.delivered = [];
@@ -200,7 +208,7 @@ export async function deliverItem(room, player, now = Date.now(), award) {
 export function tick(room, seconds, now) {
   if (room.phase === 'voting' && !room.solo && now >= room.deadline) finishVote(room, now);
   if (room.phase === 'between' && now >= room.nextRound) startRound(room, now);
-  if (!roundActive(room, now)) return;
+  if (room.phase !== 'lobby' && !roundActive(room, now)) return;
 
   for (const player of room.players) {
     const length = Math.hypot(player.dx, player.dz);

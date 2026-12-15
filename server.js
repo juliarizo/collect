@@ -66,6 +66,7 @@ for (const [file, type] of Object.entries({
   'auth.js': 'text/javascript', 'color.js': 'text/javascript', 'moon.js': 'text/javascript', 'interiors.js': 'text/javascript', 'scene.js': 'text/javascript', 'farm.js': 'text/javascript',
   'i18n.js': 'text/javascript',
   'pets.js': 'text/javascript',
+  'warehouse.js': 'text/javascript',
 })) {
   const content = await readFile(new URL(file, import.meta.url));
   assets.set(file === 'index.html' ? '/' : `/${file}`, { content, type });
@@ -235,7 +236,7 @@ const server = createServer(async (request, response) => {
     if (!castVote(room, player, data.map)) return fail(response, 409, 'error.vote', 'El vot no és vàlid o la votació ha acabat.');
     broadcast(room);
   } else if (data.action === 'move') {
-    if (room.phase === 'playing' && data.round === room.round && Number.isSafeInteger(data.sequence) && data.sequence > player.sequence) {
+    if (['lobby','playing'].includes(room.phase) && data.round === room.round && Number.isSafeInteger(data.sequence) && data.sequence > player.sequence) {
       player.sequence = data.sequence;
       player.dx = [-1, 0, 1].includes(data.dx) ? data.dx : 0;
       player.dz = [-1, 0, 1].includes(data.dz) ? data.dz : 0;
@@ -274,7 +275,7 @@ setInterval(() => {
     const previousPhase = room.phase;
     tick(room, Math.min(0.1, (now - lastTick) / 1000), now);
     const updateClock = room.phase === 'voting' && !room.solo && frame % 10 === 0;
-    if (previousPhase !== room.phase || updateClock || (room.phase === 'playing' && frame % 2 === 0) || frame % 200 === 0) broadcast(room);
+    if (previousPhase !== room.phase || updateClock || (['lobby','playing'].includes(room.phase) && frame % 2 === 0) || frame % 200 === 0) broadcast(room);
   }
   lastTick = now;
 }, 50).unref();

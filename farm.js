@@ -1,4 +1,13 @@
 export const LIMIT = 36;
+export function makeLobby() {
+  return { limit:8, furniture:[
+    { kind:'shelf', x:-6.5,z:-5,w:2,d:4 },
+    { kind:'shelf', x:6.5,z:-5,w:2,d:4 },
+    { kind:'crate', x:-6,z:4,w:2,d:2 },
+    { kind:'crate', x:6,z:4,w:2,d:2 },
+    { kind:'crate', x:2,z:-6,w:2,d:2 },
+  ] };
+}
 export const LOOP = 23;
 export const REACH = 1.8;
 export const DELIVERY_RADIUS = 2;
@@ -209,7 +218,7 @@ export function makeLayout(map, seed) {
 }
 
 export function canWalk(farm, x, z, margin = 0.4) {
-  if (Math.abs(x) > LIMIT || Math.abs(z) > LIMIT) return false;
+  if (Math.abs(x) > (farm.limit ?? LIMIT) || Math.abs(z) > (farm.limit ?? LIMIT)) return false;
   const inside = area => Math.abs(x - area.x) < area.w / 2 + margin && Math.abs(z - area.z) < area.d / 2 + margin;
   if (farm.stations?.some(station => Math.abs(x - station.x) < 1.1 + margin
     && Math.abs(z - station.z + 1) < 0.45 + margin)) return false;

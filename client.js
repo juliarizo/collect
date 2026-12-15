@@ -199,7 +199,9 @@ function render() {
   const finished = state?.phase === 'finished';
   document.body.classList.toggle('finished', finished);
   byId('final').hidden = !finished;
-  byId('controls').hidden = state?.phase !== 'playing';
+  byId('controls').hidden = !lobby && state?.phase !== 'playing';
+  document.body.classList.toggle('in-lobby',lobby);
+  if (lobby) byId('pickup').hidden = true;
   byId('result').hidden = state?.phase !== 'between';
   byId('voting').hidden = !voting;
   document.body.classList.toggle('voting', voting);
@@ -480,7 +482,7 @@ syncLanguageButton();
 applyTranslations();
 
 function sendMovement() {
-  if (!session || state?.phase !== 'playing') return;
+  if (!session || !['lobby','playing'].includes(state?.phase)) return;
   const has = (letter, arrow) => movement.has(letter) || movement.has(arrow);
   const horizontal = Number(has('d', 'arrowright')) - Number(has('a', 'arrowleft'));
   const vertical = Number(has('s', 'arrowdown')) - Number(has('w', 'arrowup'));
@@ -504,7 +506,7 @@ function updateKey(key, pressed) {
 }
 
 window.addEventListener('keydown', event => {
-  if (state?.phase !== 'playing' || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!['lobby','playing'].includes(state?.phase) || event.altKey || event.ctrlKey || event.metaKey) return;
   const key = event.key.toLowerCase();
   if (keys.has(key)) { event.preventDefault(); updateKey(key, true); }
   if (key === 'e' && !event.repeat) pick();
