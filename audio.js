@@ -59,7 +59,7 @@ export function gameSounds(before, after, id) {
   if (me.collected.length > prev.collected.length) events.push('pickup');
   if (me.delivered.length > prev.delivered.length) events.push('delivery');
   if (me.score > prev.score) events.push('reward');
-  if (before.phase === after.phase && (me.x !== prev.x || me.z !== prev.z)) events.push('step');
+  if (!events.length && before.phase === after.phase && (me.x !== prev.x || me.z !== prev.z)) events.push('step');
   return events;
 }
 
@@ -118,11 +118,12 @@ export function setupAudio() {
   }
 
   // Soroll filtrat per als passos i cops, i polsos curts per a la interfície.
-  function pulse(kind, from, to, length, volume, delay=0) {
+  function pulse(kind, from, to, length, volume, delay=0, hold=0) {
     const time = ctx.currentTime+delay;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0,time);
     gain.gain.linearRampToValueAtTime(volume,time+0.004);
+    if (hold) gain.gain.setValueAtTime(volume,time+hold);
     gain.gain.exponentialRampToValueAtTime(0.0001,time+length);
     gain.connect(fx);
     let source, frequency;
@@ -157,7 +158,10 @@ export function setupAudio() {
     } else if (event === 'click') {
       pulse('triangle',920,310,0.055,0.23);
     } else if (event === 'pickup') {
-      pulse('sine',420,1450,0.15,0.36);
+      // Un pop ascendent amb una cua brillant, sense trepitjades al damunt.
+      lastStep = ctx.currentTime;
+      pulse('triangle',480,1480,0.17,0.42,0,0.065);
+      pulse('sine',1510,1660,0.24,0.24,0.075,0.035);
     } else if (event === 'delivery') {
       pulse('noise',1950,210,0.15,0.33);
       pulse('triangle',300,80,0.14,0.42);
@@ -185,7 +189,7 @@ export function setupAudio() {
   document.addEventListener('pointerdown',activate,{passive:true});
   document.addEventListener('click',event=>{
     activate();
-    if (event.target.closest('button:not(:disabled):not([data-key])')) play('click');
+    if (event.target.closest('button:not(:disabled):not([data-key]):not(#touch-pick)')) play('click');
   },true);
   document.addEventListener('visibilitychange',()=>{
     if (!ctx) return;

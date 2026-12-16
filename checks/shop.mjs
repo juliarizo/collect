@@ -87,6 +87,32 @@ try {
     assert.ok(actions.x >= lobby.x + lobby.width || actions.y + actions.height <= lobby.y ||
       actions.y + actions.height <= (await page.locator('#lobby .eyebrow').boundingBox()).y, String(width));
   }
+  // Comprovem el senyal de recollida amb la música silenciada.
+  const soundPage = await browser.newPage();
+  await soundPage.route('**/firebase-config',route=>route.fulfill({json:{}}));
+  await soundPage.goto('http://127.0.0.1:39008/');
+  const pickup = await soundPage.evaluate(async () => {
+    const { setupAudio } = await import('/audio.js');
+    document.querySelector('#music-volume').value = '0';
+    const update = setupAudio();
+    const before = { phase:'playing', round:1, players:[
+      { id:'me', x:0, z:0, collected:[], delivered:[], score:0 },
+    ]};
+    const after = structuredClone(before);
+    after.players[0].collected.push('apple');
+    const original = window.AudioContext;
+    try {
+      const offline = new OfflineAudioContext(1,22050,44100);
+      window.AudioContext = class { constructor() { return offline; } };
+      document.querySelector('#effects-volume').dispatchEvent(new Event('input'));
+      update(before,after,'me');
+      const buffer = await offline.startRendering();
+      return buffer.getChannelData(0).slice(2205,6615).some(v=>Math.abs(v)>0.03);
+    } finally {
+      window.AudioContext = original;
+    }
+  });
+  assert.ok(pickup);
 } finally {
   await browser?.close();
   server.kill();

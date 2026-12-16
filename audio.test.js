@@ -25,6 +25,9 @@ test('els efectes segueixen el jugador local i els lliuraments confirmats', () =
   assert.deepEqual(gameSounds(a,b,'other'),[]);
   assert.deepEqual(gameSounds(a,b,'me'),['step']);
   assert.deepEqual(gameSounds(b,c,'me'),['pickup']);
+  assert.deepEqual(gameSounds(a,c,'me'),['pickup']);
+  assert.deepEqual(gameSounds(c,c,'me'),[]);
+  assert.deepEqual(gameSounds(b,c,'other'),[]);
   assert.deepEqual(gameSounds(c,state({x:1,delivered:['apple']}),'me'),['delivery']);
   assert.deepEqual(gameSounds(c,state({delivered:['apple'],score:5},'finished'),'me'),['delivery','reward']);
   assert.deepEqual(gameSounds(c,state({},'playing',2),'me'),[]);
