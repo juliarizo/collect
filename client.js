@@ -151,9 +151,12 @@ function renderPodium(host) {
 
     const step = document.createElement('div');
     step.className = 'step';
-    step.textContent = t('final.rank' + player.rank);
+    step.textContent = player.rank;
+    step.setAttribute('aria-hidden','true');
+    place.setAttribute('aria-label', t('final.rank' + player.rank) + ' · ' + player.name);
     const name = document.createElement('strong');
     name.textContent = player.name;
+    name.title = player.name;
     name.style.setProperty('--player-color', player.color);
     const points = document.createElement('span');
     points.textContent = t('hud.points', { n: player.score });
@@ -164,7 +167,10 @@ function renderPodium(host) {
     prize.className = 'coins';
     prize.textContent = '+' + player.coins;
     prize.setAttribute('aria-label', t('final.coins', { n: player.coins }));
-    place.append(platform, name, points, prize);
+    const stats = document.createElement('div');
+    stats.className = 'podium-stats';
+    stats.append(name, points, prize);
+    place.append(platform, stats);
     return place;
   }));
   byId('replay').hidden = !host || (!state.solo && state.players.length < 2);

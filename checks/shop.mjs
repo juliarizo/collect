@@ -87,6 +87,42 @@ try {
     assert.ok(actions.x >= lobby.x + lobby.width || actions.y + actions.height <= lobby.y ||
       actions.y + actions.height <= (await page.locator('#lobby .eyebrow').boundingBox()).y, String(width));
   }
+  // Simulem el podi sense crear partides ni pagar premis.
+  const finalPage = await browser.newPage({locale:'es-ES', reducedMotion:'reduce'});
+  const errors = [];
+  finalPage.on('pageerror',error=>errors.push(error.message));
+  await finalPage.route('**/firebase-config',route=>route.fulfill({json:{}}));
+  await finalPage.addInitScript(()=>{
+    sessionStorage.setItem('collect.session',JSON.stringify({code:'TEST',id:'0',token:'test'}));
+    window.EventSource = class extends EventTarget {
+      constructor() { super(); window.testStream = this; }
+      close() {}
+    };
+  });
+  await finalPage.goto('http://127.0.0.1:39008/');
+  await finalPage.evaluate(()=>document.fonts.ready);
+  for (const [width,height,count] of [[1235,659,1],[1280,800,4],[360,740,1],[320,568,4]]) {
+    await finalPage.setViewportSize({width,height});
+    await finalPage.evaluate(count=>{
+      const players = ['Pou','Ada','Jan','Núria'].slice(0,count).map((name,i)=>({
+        id:String(i), name, color:['#ff5479','#55ffc4','#be8dff','#ffc254'][i],
+        rank:i+1,score:50-10*i,coins:20-5*i,delivered:[],collected:[],
+        avatar:{animal:['turtle','cat','dog','hamster'][i],fur:'#77a156',
+          outfit:'smile',accessory:i ? 'none' : 'frog',pet:i ? 'none':'duck',aura:'none'},
+      }));
+      window.testStream.onmessage({data:JSON.stringify({phase:'finished',code:'TEST',round:12,
+        solo:count===1,host:'0',winner:'Pou',players,standings:players})});
+      window.scrollTo(0,0);
+    },count);
+    await finalPage.waitForSelector('#replay:visible');
+    assert.equal(await finalPage.locator('#podium canvas').count(),count);
+    assert.deepEqual(await finalPage.locator('.step').allTextContents(),['1','2','3','4'].slice(0,count));
+    assert.equal(await finalPage.evaluate(()=>document.documentElement.scrollWidth),width);
+    await finalPage.screenshot({path:'podium-'+width+'.png',fullPage:true});
+  }
+  assert.deepEqual(errors,[]);
+  await finalPage.close();
+
   // Comprovem el senyal de recollida amb la música silenciada.
   const soundPage = await browser.newPage();
   await soundPage.route('**/firebase-config',route=>route.fulfill({json:{}}));

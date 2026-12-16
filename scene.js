@@ -145,9 +145,10 @@ export function createScene(canvas, getGame) {
     lastFrame = time;
     const { state,id,avatar } = getGame();
     const viewer = state?.players.find(player=>player.id===id);
-    if (state?.phase === 'voting' || state?.phase === 'finished') return;
+    if (state?.phase === 'voting') return;
+    const celebrating = state?.phase === 'finished';
     const lobby = state?.phase === 'lobby';
-    const preview = !viewer;
+    const preview = celebrating || !viewer;
     const map = lobby ? 'warehouse' : preview ? 'farm' : state.map;
     const seed = preview ? 2010 : state.seed;
     const key = map+'-'+seed+'-'+preview;
@@ -227,13 +228,13 @@ export function createScene(canvas, getGame) {
     const faces = [];
     const available = [];
     const stations = [];
-    if (preview) {
+    if (preview && !celebrating) {
       characterModel(faces,1.65,1.75,viewer?.color ?? COLORS[0],time,false,-0.29,
         viewer?.avatar ?? avatar ?? normalizeAvatar());
       petModel(faces,(viewer?.avatar ?? avatar)?.pet,0.65,2.1,time,false,-0.29);
       crop(faces,'pumpkin',2.79,1.72,0.05);
       crop(faces,'flower',3.13,1.3,0.08);
-    } else {
+    } else if (!preview) {
       for (const station of STATIONS[map] ?? []) {
         if (!screen.visible(station.x,1,station.z,4)) continue;
         const { type,x,z } = station;
