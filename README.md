@@ -93,3 +93,9 @@ Sense la variable privada es conserva el funcionament anterior amb SQLite. En ac
 ## Tipografia
 
 Pixel Digivolve i Pixel Digivolve Italic, de Neale Davidson (Pixel Sagas), incrustades al web. La llicència permet l’ús personal no comercial. Per a ús comercial cal adquirir la llicència a [Pixel Sagas](https://www.pixelsagas.com/).
+
+## So
+
+La música comença amb la primera interacció. Prem l’altaveu al costat de l’idioma per canviar el volum de la música (10 %) i dels efectes (45 %). El valor zero silencia cada canal. Les preferències es desen al navegador i l’àudio es pausa quan la pestanya queda oculta.
+
+La banda sonora és una adaptació sintetitzada de la primera secció del *Minuet en sol major*, BWV Anh. 114, de Christian Petzold. Font de domini públic: quadern d’Anna Magdalena Bach de 1725, [Bach-Gesellschaft, volum 43.2, 1894](https://imslp.org/wiki/Notebooks_for_Anna_Magdalena_Bach_(Bach,_Johann_Sebastian)). El joc genera el so amb Web Audio sense fer servir enregistraments externs.

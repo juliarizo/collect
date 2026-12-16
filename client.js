@@ -1,3 +1,4 @@
+import { setupAudio } from './audio.js';
 import { startAccounts, accountToken } from './auth.js';
 import { colorWheel } from './color.js';
 import { PETS, SHOP, AURAS, ownedAvatar, CHARACTERS, HUMANS, ACCESSORIES, OUTFITS, MAPS, STATIONS, nearestCrop, nearestStation, normalizeAvatar } from './farm.js';
@@ -8,6 +9,7 @@ import {
 import { drawPet, drawTrail, createScene, cropIcon, drawPortrait, mapPreview } from './scene.js';
 
 const byId = id => document.getElementById(id);
+const updateAudio = setupAudio();
 const entry = byId('entry');
 const codeInput = byId('code');
 const movement = new Set();
@@ -306,6 +308,7 @@ function connect(details) {
   stream.onmessage = event => {
     const next = JSON.parse(event.data);
     const roundChanged = next.phase !== state?.phase || next.round !== state?.round;
+    updateAudio(state, next, details.id);
     state = next;
     render();
     if (roundChanged && movement.size) sendMovement();
@@ -506,6 +509,7 @@ function updateKey(key, pressed) {
 }
 
 window.addEventListener('keydown', event => {
+  if (event.target.closest?.('#sound-panel')) return;
   if (!['lobby','playing'].includes(state?.phase) || event.altKey || event.ctrlKey || event.metaKey) return;
   const key = event.key.toLowerCase();
   if (keys.has(key)) { event.preventDefault(); updateKey(key, true); }

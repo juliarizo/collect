@@ -2,6 +2,9 @@
 // El català és la llengua de referència: qualsevol clau que falti en un altre
 // idioma es mostra en català.
 const catalan = {
+  'sound.title': 'Ajustos de so',
+  'sound.music': 'Música',
+  'sound.effects': 'Efectes de so',
   'shop.title': 'Botiga',
   'shop.close': 'Tanca',
   'shop.auras': 'Aures',
@@ -258,6 +261,9 @@ const catalan = {
 };
 
 const spanish = {
+  'sound.title': 'Ajustes de sonido',
+  'sound.music': 'Música',
+  'sound.effects': 'Efectos de sonido',
   'shop.title': 'Tienda',
   'shop.close': 'Cerrar',
   'shop.auras': 'Auras',
@@ -514,6 +520,9 @@ const spanish = {
 };
 
 const english = {
+  'sound.title': 'Sound settings',
+  'sound.music': 'Music',
+  'sound.effects': 'Sound effects',
   'shop.pets': 'Pets',
   'shop.petHint': 'A little companion that follows you during the game. Equip it after buying it.',
   'pet.none': 'No pet',

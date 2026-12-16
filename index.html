@@ -37,6 +37,20 @@
         <li><button type="button" role="menuitemradio" aria-checked="true" data-lang="ca" lang="ca"><span aria-hidden="true">CA</span> Català</button></li>
       </ul>
     </div>
+    <button id="sound-button" type="button" popovertarget="sound-panel"
+      data-i18n-title="sound.title" data-i18n-aria-label="sound.title" aria-label="So">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path d="M1 7h4V5h2V3h3v14H7v-2H5v-2H1zM12 6h2v2h1v4h-1v2h-2zM15 3h2v2h1v2h1v6h-1v2h-1v2h-2v-3h1V6h-1z"/>
+      </svg>
+    </button>
+    <div id="sound-panel" popover class="card">
+      <label for="music-volume"><span data-i18n="sound.music">Música</span>
+        <output for="music-volume" id="music-volume-value">10%</output></label>
+      <input id="music-volume" type="range" min="0" max="100" value="10">
+      <label for="effects-volume"><span data-i18n="sound.effects">Efectes de so</span>
+        <output for="effects-volume" id="effects-volume-value">45%</output></label>
+      <input id="effects-volume" type="range" min="0" max="100" value="45">
+    </div>
   </header>
 
   <main>

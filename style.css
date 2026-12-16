@@ -512,3 +512,31 @@ body:has(#lobby:not([hidden])) .language { margin-left: 0; }
 @media (max-width: 719px) {
   #lobby { padding-top: max(80px, 39svh); }
 }
+
+#sound-button {
+  display:grid; place-items:center; flex:0 0 39px; height:39px;
+  color:var(--cream); background:#201838ed; border:2px solid #9b82bd;
+}
+#sound-button:hover, #sound-button:has(+ :popover-open) { color:var(--yellow); background:#39284f; }
+#sound-panel {
+  position:fixed; inset:72px clamp(12px,4vw,58px) auto auto;
+  margin:0; width:min(278px,92vw); color:var(--cream); background:#201838;
+  font: .9rem/1.35 var(--game-font);
+}
+#sound-panel label { display:flex; justify-content:space-between; gap:8px; }
+#sound-panel output { color:var(--yellow); }
+#sound-panel input { display:block; width:100%; margin:0; height:32px; accent-color:var(--yellow); }
+#music-volume { margin-bottom:10px; }
+@media (max-width:719px) {
+  #sound-button { flex-basis:34px; height:36px; padding:4px; }
+  #sound-panel { top:60px; }
+  .top .brand { display:none; }
+}
+@media (max-width:420px) {
+  .top { padding-inline:8px; gap:4px; }
+  #language-button > span:first-child { display:none; }
+  #account { gap:3px; }
+  #account .quiet { padding-inline:4px; }
+  #timer { padding-inline:4px; font-size:.88rem; }
+  #solo-badge { max-width:76px; }
+}

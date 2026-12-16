@@ -59,6 +59,7 @@ function walletAccount(identity, guestId) {
 }
 const assets = new Map();
 for (const [file, type] of Object.entries({
+  'audio.js': 'text/javascript',
   'fonts.css': 'text/css',
   'basket.svg': 'image/svg+xml',
   'index.html': 'text/html', 'style.css': 'text/css', 'client.js': 'text/javascript',

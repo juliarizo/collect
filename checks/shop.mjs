@@ -22,7 +22,29 @@ try {
   page.on('pageerror',error=>console.error(error));
   await page.route('**/firebase-config',route=>route.fulfill({json:{}}));
   await page.addInitScript(id=>sessionStorage.setItem('collect.guestWallet',id),guest);
+  await page.addInitScript(() => {
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        super();
+        window.testAudio = this;
+      }
+      createBufferSource() {
+        const source = super.createBufferSource();
+        window.lastAudioSource = source;
+        return source;
+      }
+    };
+  });
   await page.goto('http://127.0.0.1:39008/');
+  await page.click('#sound-button');
+  await page.waitForFunction(()=>window.testAudio?.state === 'running' && window.lastAudioSource?.loop);
+  assert.equal(await page.inputValue('#music-volume'),'10');
+  await page.press('#music-volume','Home');
+  await page.press('#effects-volume','End');
+  await page.press('#effects-volume','Escape');
+  await page.reload();
+  assert.equal(await page.inputValue('#music-volume'),'0');
+  assert.equal(await page.inputValue('#effects-volume'),'100');
   const fonts = await page.evaluate(async () => {
     const regular = await document.fonts.load('16px "Pixel Digivolve"', 'Àngels i col·lecció');
     const italic = await document.fonts.load('italic 48px "Pixel Digivolve"', 'COLLECT');
