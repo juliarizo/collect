@@ -132,6 +132,7 @@ const catalan = {
 
   'final.label': 'FINAL DE LA PARTIDA',
   'final.replay': 'Torna a jugar',
+  'final.lobby': 'Torna a la sala',
   'final.podium': 'Classificació final',
   'final.rank1': '1r',
   'final.rank2': '2n',
@@ -391,6 +392,7 @@ const spanish = {
 
   'final.label': 'FINAL DE LA PARTIDA',
   'final.replay': 'Volver a jugar',
+  'final.lobby': 'Volver a la sala',
   'final.podium': 'Clasificación final',
   'final.rank1': '1.º',
   'final.rank2': '2.º',
@@ -650,6 +652,7 @@ const english = {
 
   'final.label': 'END OF GAME',
   'final.replay': 'Play again',
+  'final.lobby': 'Back to lobby',
   'final.podium': 'Final standings',
   'final.rank1': '1st',
   'final.rank2': '2nd',

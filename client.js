@@ -248,11 +248,14 @@ function render() {
     return;
   }
   if (lobby) {
-    byId('player-count').textContent = `${state.players.length} / 4`;
+    byId('lobby').querySelector('.eyebrow').hidden = state.solo;
+    byId('lobby').querySelector('[data-i18n="lobby.share"]').hidden = state.solo;
+    byId('player-count').textContent = state.solo ? '1 / 1' : `${state.players.length} / 4`;
     playerList(byId('roster'), state.players, false);
     byId('start').hidden = !host;
-    byId('start').disabled = state.players.length < 2;
-    byId('lobby-hint').textContent = state.players.length < 2 ? t('lobby.needTwo')
+    const needsPlayers = !state.solo && state.players.length < 2;
+    byId('start').disabled = needsPlayers;
+    byId('lobby-hint').textContent = needsPlayers ? t('lobby.needTwo')
       : host ? '' : t('lobby.hostWillVote');
     return;
   }
@@ -411,6 +414,10 @@ entry.addEventListener('submit', async event => {
   }
   catch (error) { notice(problem(error)); }
   finally { buttons.forEach(item => { item.disabled = false; }); }
+});
+
+byId('return-lobby').addEventListener('click', () => {
+  action('lobby').catch(error => notice(problem(error)));
 });
 
 for (const id of ['start', 'replay']) {

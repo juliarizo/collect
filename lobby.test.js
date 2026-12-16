@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addPlayer, beginVote, createRoom, snapshot, tick } from './game.js';
+import { addPlayer, beginVote, createRoom, returnToLobby, snapshot, tick } from './game.js';
 import { canWalk, makeLobby } from './farm.js';
 import { warehouse } from './warehouse.js';
 
@@ -40,4 +40,30 @@ test('al lobby es pot caminar i compartir posicions sense començar la partida',
   guest.dx = guest.dz = 0;
   assert.equal(beginVote(room, host), true);
   assert.equal(snapshot(room).phase, 'voting');
+});
+
+test('tornar al magatzem conserva la sala i permet afegir jugadors i tornar a votar', () => {
+  for (const solo of [false,true]) {
+    const room = createRoom('LOBBY',7,solo);
+    const host = addPlayer(room,'Ada');
+    const member = solo ? host : addPlayer(room,'Pau');
+    const token = member.token;
+    beginVote(room,host);
+    assert.equal(returnToLobby(room,member),false);
+    Object.assign(room,{phase:'finished',round:12,winner:'Ada',standings:[host],map:'moon'});
+    Object.assign(member,{score:50,delivered:['ruby'],collected:['ruby'],x:23,dx:1});
+    assert.equal(returnToLobby(room,member),true);
+    assert.equal(room.phase,'lobby');
+    assert.equal(room.code,'LOBBY');
+    assert.equal(room.host,host.id);
+    assert.equal(room.players.at(-1).token,token);
+    assert.equal(room.standings,null);
+    assert.equal(member.score,0);
+    assert.deepEqual(member.delivered,[]);
+    assert.deepEqual(member.collected,[]);
+    assert.ok(canWalk(room.layout,member.x,member.z));
+    assert.equal(Boolean(addPlayer(room,'Ona')),!solo);
+    assert.ok(beginVote(room,host));
+    assert.equal(room.phase,'voting');
+  }
 });

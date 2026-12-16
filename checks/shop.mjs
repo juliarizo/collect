@@ -115,11 +115,16 @@ try {
       window.scrollTo(0,0);
     },count);
     await finalPage.waitForSelector('#replay:visible');
+    await finalPage.waitForSelector('#return-lobby:visible');
     assert.equal(await finalPage.locator('#podium canvas').count(),count);
     assert.deepEqual(await finalPage.locator('.step').allTextContents(),['1','2','3','4'].slice(0,count));
     assert.equal(await finalPage.evaluate(()=>document.documentElement.scrollWidth),width);
     await finalPage.screenshot({path:'podium-'+width+'.png',fullPage:true});
   }
+  await finalPage.route('**/action',route=>route.fulfill({json:{ok:true}}));
+  const request = finalPage.waitForRequest('**/action');
+  await finalPage.click('#return-lobby');
+  assert.equal((await request).postDataJSON().action,'lobby');
   assert.deepEqual(errors,[]);
   await finalPage.close();
 

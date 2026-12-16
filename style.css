@@ -452,8 +452,14 @@ body.finished::after {
   margin-left: 9px; padding: 4px 7px;
   background: #140f27; color: #ffe18f; font-size: .9rem;
 }
+.final-actions {
+  display: flex; justify-content: center; flex-wrap: wrap;
+  gap: 12px; margin: 26px auto 0;
+}
+.final-actions button { min-width: min(100%,240px); }
+#return-lobby { border: 2px solid #ffc8dc; }
 #replay {
-  width: fit-content; min-width: min(100%,240px); margin: 26px auto 0;
+  width: fit-content; margin: 0;
   justify-content: center; gap: 20px; align-items: center;
   border: 2px solid #c1ffe4;
   box-shadow: inset 0 -4px #4aba96, 0 4px #170e27;
@@ -473,7 +479,7 @@ body.finished::after {
   #final { min-height: calc(100dvh - 60px); padding-block: 4px 16px; }
   #final-title { margin: 5px auto 9px; font-size: min(5vw,7dvh); }
   #podium li:only-child { flex-basis: max(215px,36dvh); }
-  #replay { margin-top: 18px; }
+  .final-actions { margin-top: 18px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   #podium li { animation: podium-rise .42s ease-out both; }

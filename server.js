@@ -6,7 +6,7 @@ import { webConfig, playerIdentity } from './firebase.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { randomInt } from 'node:crypto';
-import { addPlayer, collectCrop, deliverItem, createRoom, removePlayer, snapshot, beginVote, castVote, tick } from './game.js';
+import { addPlayer, collectCrop, deliverItem, createRoom, removePlayer, returnToLobby, snapshot, beginVote, castVote, tick } from './game.js';
 
 const firebase = webConfig(process.env);
 const directory = process.env.RAILWAY_VOLUME_MOUNT_PATH || './data';
@@ -233,6 +233,8 @@ const server = createServer(async (request, response) => {
   if (data.action === 'start') {
     if (!beginVote(room, player)) return fail(response, 409, 'error.start', 'Calen dos jugadors i que l’amfitrió iniciï la partida.');
     broadcast(room);
+  } else if (data.action === 'lobby') {
+    if (returnToLobby(room, player)) broadcast(room);
   } else if (data.action === 'vote') {
     if (!castVote(room, player, data.map)) return fail(response, 409, 'error.vote', 'El vot no és vàlid o la votació ha acabat.');
     broadcast(room);

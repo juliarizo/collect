@@ -25,24 +25,30 @@ export function addPlayer(room, name, avatar) {
   return player;
 }
 
+function resetLobby(room) {
+  Object.assign(room, {
+    phase:'lobby', layout:makeLobby(), round:0, deadline:0, nextRound:0,
+    items:[], targets:[], winner:null, map:null, standings:null, matchId:null,
+  });
+  for (const member of room.players) {
+    const [x,z] = SPAWNS[member.slot];
+    Object.assign(member, {
+      x, z, dx:0, dz:0, lastInput:0, score:0, vote:null, collected:[], delivered:[],
+    });
+  }
+}
+
+export function returnToLobby(room, player) {
+  if (room.phase !== 'finished' || !room.players.includes(player)) return false;
+  resetLobby(room);
+  return true;
+}
+
 export function removePlayer(room, player) {
   room.players = room.players.filter(member => member !== player);
   if (room.host === player.id) room.host = room.players[0]?.id ?? null;
   if (room.players.length < 2 && ['voting', 'playing', 'between'].includes(room.phase)) {
-    room.phase = 'lobby';
-    room.round = 0;
-    room.deadline = 0;
-    room.items = [];
-    room.targets = [];
-    room.winner = null;
-    room.map = null;
-    room.layout = makeLobby();
-    for (const member of room.players) {
-      [member.x,member.z] = SPAWNS[member.slot];
-      member.dx = member.dz = 0;
-      member.collected = [];
-      member.delivered = [];
-    }
+    resetLobby(room);
   } else if (room.phase === 'voting' && room.players.length && room.players.every(member => member.vote)) {
     finishVote(room, Date.now());
   }
